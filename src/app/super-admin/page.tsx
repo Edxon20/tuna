@@ -1,0 +1,100 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import { RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+
+interface MetricsData {
+  tenantsByStatus: { TRIAL: number; ACTIVE: number; SUSPENDED: number };
+  ordersCount: number;
+  gmvByCurrency: Record<string, string>;
+  platformStorage: { usedBytes: number; quotaBytes: number };
+  bcv: { rate: string; source: string; fetchedAt: string; isStale: boolean } | null;
+}
+
+export default function SuperAdminMetricsPage() {
+  const [data, setData] = useState<MetricsData | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  const load = useCallback(async () => {
+    const res = await fetch("/api/super-admin/metrics");
+    const json = await res.json();
+    if (res.ok) setData(json);
+  }, []);
+
+  useEffect(() => {
+    const id = setTimeout(() => {
+      void load();
+    }, 0);
+    return () => clearTimeout(id);
+  }, [load]);
+
+  async function handleSyncBcv() {
+    setSyncing(true);
+    try {
+      await fetch("/api/super-admin/bcv/sync", { method: "POST" });
+      await load();
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-bold text-slate-900">Control Global TUNA</h1>
+          <p className="text-sm text-slate-600">
+            Métricas SaaS, GMV por moneda, almacenamiento y sincronización BCV.
+          </p>
+        </div>
+        <Button onClick={handleSyncBcv} disabled={syncing} className="bg-teal-700 hover:bg-teal-800">
+          <RefreshCw className={`mr-2 h-4 w-4 ${syncing ? "animate-spin" : ""}`} />
+          Sincronizar Tasa BCV
+        </Button>
+      </div>
+
+      {data && (
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Card>
+            <CardHeader>
+              <CardDescription>Tiendas (Activas / Trial / Susp.)</CardDescription>
+              <CardTitle className="text-2xl">
+                {data.tenantsByStatus.ACTIVE} / {data.tenantsByStatus.TRIAL} /{" "}
+                {data.tenantsByStatus.SUSPENDED}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Pedidos totales</CardDescription>
+              <CardTitle className="text-2xl">{data.ordersCount}</CardTitle>
+            </CardHeader>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>GMV Confirmado</CardDescription>
+              <CardTitle className="text-lg">
+                {Object.entries(data.gmvByCurrency)
+                  .map(([curr, amt]) => `${amt} ${curr}`)
+                  .join(" · ") || "0.00"}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardDescription>Tasa BCV en Caché</CardDescription>
+              <CardTitle className="text-xl">
+                {data.bcv ? `Bs. ${Number(data.bcv.rate).toFixed(2)}` : "Sin tasa"}
+              </CardTitle>
+            </CardHeader>
+          </Card>
+        </div>
+      )}
+    </div>
+  );
+}
