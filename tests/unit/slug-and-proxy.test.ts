@@ -9,8 +9,8 @@ import {
 import { proxy, resolveTenantHost, resolveTenantRouting } from "@/proxy";
 
 describe("F9 Slug Validation, WhatsApp Normalization & Phase 2 Subdomain Proxy", () => {
-  it("blocks all 33 RESERVED_SLUGS from being registered as store slugs", () => {
-    expect(RESERVED_SLUGS).toHaveLength(33);
+  it("blocks all 34 RESERVED_SLUGS from being registered as store slugs", () => {
+    expect(RESERVED_SLUGS).toHaveLength(34);
     for (const reserved of RESERVED_SLUGS) {
       const parsed = slugSchema.safeParse(reserved);
       expect(parsed.success, `Expected reserved slug "${reserved}" to fail`).toBe(false);

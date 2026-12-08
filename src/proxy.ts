@@ -8,6 +8,7 @@ const CENTRALIZED_PLATFORM_PREFIXES = [
   "/super-admin",
   "/login",
   "/crear-tienda",
+  "/tienda-3d",
   "/api",
 ] as const;
 

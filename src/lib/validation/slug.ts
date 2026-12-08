@@ -14,6 +14,7 @@ export const RESERVED_SLUGS = [
   "register",
   "signup",
   "crear-tienda",
+  "tienda-3d",
   "onboarding",
   "media",
   "uploads",
