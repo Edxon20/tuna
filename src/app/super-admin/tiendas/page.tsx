@@ -19,6 +19,12 @@ interface TenantItem {
   status: "TRIAL" | "ACTIVE" | "SUSPENDED";
   _count: { orders: number; products: number };
   featureFlags: Array<{ moduleKey: string; enabled: boolean }>;
+  theme?: {
+    customDesignEnabled: boolean;
+    customDesignId: string | null;
+    templatePreset: string;
+    layoutPreset: string;
+  } | null;
   members?: Array<{
     user: { id: string; name: string; email: string };
   }>;
@@ -67,6 +73,18 @@ export default function SuperAdminTenantsPage() {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ featureFlags: [{ moduleKey, enabled }] }),
+    });
+    await load();
+  }
+
+  async function toggleCustomDesign(tenantId: string, nextEnabled: boolean) {
+    await fetch(`/api/super-admin/tenants/${tenantId}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customDesignEnabled: nextEnabled,
+        customDesignId: nextEnabled ? "CUSTOM_VIP_V1" : null,
+      }),
     });
     await load();
   }
@@ -305,7 +323,18 @@ export default function SuperAdminTenantsPage() {
                   </Button>
                   <Button
                     size="sm"
-                    className="bg-slate-900 hover:bg-slate-800"
+                    variant={t.theme?.customDesignEnabled ? "default" : "outline"}
+                    onClick={() =>
+                      toggleCustomDesign(t.id, !Boolean(t.theme?.customDesignEnabled))
+                    }
+                  >
+                    {t.theme?.customDesignEnabled
+                      ? "Diseño a Medida: ON"
+                      : "Desbloquear Diseño a Medida"}
+                  </Button>
+                  <Button
+                    size="sm"
+                    className="bg-slate-900 text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500"
                     onClick={() => handleImpersonate(t.id)}
                   >
                     <UserCheck className="mr-1.5 h-4 w-4" />

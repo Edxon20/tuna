@@ -257,6 +257,7 @@ model Tenant {
   orderItems         OrderItem[]
   inventoryMovements InventoryMovement[]
   auditLogs          AuditLog[]
+  messages           StoreMessage[]
 
   @@unique([slug])
   @@unique([customDomain])
@@ -302,8 +303,21 @@ model StoreTheme {
   contactPhone      String?       @map("contact_phone") @db.VarChar(30)
   contactEmail      String?       @map("contact_email") @db.VarChar(255)
   contactAddress    String?       @map("contact_address") @db.Text
-  instagramHandle   String?       @map("instagram_handle") @db.VarChar(60)
-  updatedAt         DateTime      @updatedAt @map("updated_at") @db.Timestamptz
+  instagramHandle     String?       @map("instagram_handle") @db.VarChar(60)
+  showInstagram       Boolean       @default(false) @map("show_instagram")
+  tiktokHandle        String?       @map("tiktok_handle") @db.VarChar(120)
+  showTiktok          Boolean       @default(false) @map("show_tiktok")
+  whatsappContact     String?       @map("whatsapp_contact") @db.VarChar(60)
+  showWhatsapp        Boolean       @default(true) @map("show_whatsapp")
+  youtubeHandle       String?       @map("youtube_handle") @db.VarChar(120)
+  showYoutube         Boolean       @default(false) @map("show_youtube")
+  twitchHandle        String?       @map("twitch_handle") @db.VarChar(120)
+  showTwitch          Boolean       @default(false) @map("show_twitch")
+  templatePreset      String        @default("BODEGA") @map("template_preset") @db.VarChar(32)
+  layoutPreset        String        @default("VISUAL_CATEGORIES") @map("layout_preset") @db.VarChar(32)
+  customDesignEnabled Boolean       @default(false) @map("custom_design_enabled")
+  customDesignId      String?       @map("custom_design_id") @db.VarChar(64)
+  updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   logoAsset       MediaAsset? @relation("ThemeLogo", fields: [logoAssetId], references: [id], onDelete: SetNull)
@@ -330,16 +344,19 @@ model StoreFeatureFlag {
 // ==================== GRUPO C: CATALOGO Y MEDIOS (4) ====================
 
 model Category {
-  id        String   @id @default(uuid()) @db.Uuid
-  tenantId  String   @map("tenant_id") @db.Uuid
-  name      String   @db.VarChar(80)
-  slug      String   @db.VarChar(96)
-  sortOrder Int      @default(0) @map("sort_order")
-  isActive  Boolean  @default(true) @map("is_active")
-  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  id           String   @id @default(uuid()) @db.Uuid
+  tenantId     String   @map("tenant_id") @db.Uuid
+  name         String   @db.VarChar(80)
+  slug         String   @db.VarChar(96)
+  sortOrder    Int      @default(0) @map("sort_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  mediaAssetId String?  @map("media_asset_id") @db.Uuid
+  imageUrl     String?  @map("image_url") @db.Text
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  products Product[]
+  tenant     Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  mediaAsset MediaAsset? @relation("CategoryMedia", fields: [mediaAssetId], references: [id], onDelete: SetNull)
+  products   Product[]
 
   @@unique([tenantId, slug])
   @@index([tenantId, sortOrder])
@@ -414,10 +431,11 @@ model MediaAsset {
   totalBytes       Int      @map("total_bytes")
   createdAt        DateTime @default(now()) @map("created_at") @db.Timestamptz
 
-  tenant           Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  productsPrimary  Product[]    @relation("ProductPrimaryMedia")
-  themesLogo       StoreTheme[] @relation("ThemeLogo")
-  themesHeroBanner StoreTheme[] @relation("ThemeHeroBanner")
+  tenant             Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  productsPrimary    Product[]    @relation("ProductPrimaryMedia")
+  categoriesMedia    Category[]   @relation("CategoryMedia")
+  themesLogo         StoreTheme[] @relation("ThemeLogo")
+  themesHeroBanner   StoreTheme[] @relation("ThemeHeroBanner")
 
   @@unique([tenantId, fullKey])
   @@unique([tenantId, thumbKey])
@@ -430,6 +448,8 @@ model MediaAsset {
 model Customer {
   id        String   @id @default(uuid()) @db.Uuid
   tenantId  String   @map("tenant_id") @db.Uuid
+  firstName String?  @map("first_name") @db.VarChar(80)
+  lastName  String?  @map("last_name") @db.VarChar(80)
   name      String   @db.VarChar(140)
   idType    IdType?  @map("id_type")
   idNumber  String?  @map("id_number") @db.VarChar(40)
@@ -534,4 +554,20 @@ model InventoryMovement {
   @@index([tenantId, variantId, createdAt(sort: Desc)])
   @@index([tenantId, orderId])
   @@map("inventory_movements")
+}
+
+model StoreMessage {
+  id            String   @id @default(uuid()) @db.Uuid
+  tenantId      String   @map("tenant_id") @db.Uuid
+  senderName    String   @map("sender_name") @db.VarChar(120)
+  senderContact String   @map("sender_contact") @db.VarChar(120)
+  message       String   @db.Text
+  isRead        Boolean  @default(false) @map("is_read")
+  createdAt     DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId, createdAt(sort: Desc)])
+  @@index([tenantId, isRead])
+  @@map("store_messages")
 }

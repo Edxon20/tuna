@@ -77,7 +77,7 @@ export default function AdminSettingsPage() {
       <div>
         <h1 className="text-2xl font-bold text-slate-900">Configuración de Tienda</h1>
         <p className="text-sm text-slate-600">
-          Ajusta WhatsApp, formato del mensaje y la tasa de cambio para Venezuela.
+          Personaliza el nombre, WhatsApp de pedidos y preferencias de operación de tu tienda.
         </p>
       </div>
 

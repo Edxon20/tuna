@@ -3,7 +3,9 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { Currency, IdType, OrderStatus } from "@prisma/client";
 import {
+  ArrowUpDown,
   CheckCircle2,
+  Clock,
   FileText,
   Loader2,
   MessageCircle,
@@ -16,6 +18,7 @@ import { PriceDisplay } from "@/components/storefront/price-display";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
@@ -63,12 +66,27 @@ interface InboxOrder {
 
 interface CustomerOption {
   id: string;
+  firstName?: string | null;
+  lastName?: string | null;
   name: string;
   idType: IdType | null;
   idNumber: string | null;
   phone: string | null;
   email: string | null;
   address: string | null;
+}
+
+function formatOrderDateTime(iso: string, country: "MX" | "VE"): string {
+  const tz = country === "VE" ? "America/Caracas" : "America/Mexico_City";
+  return new Intl.DateTimeFormat("es-VE", {
+    timeZone: tz,
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hour12: true,
+  }).format(new Date(iso));
 }
 
 export function InboxClient({
@@ -81,6 +99,7 @@ export function InboxClient({
   allowedIdTypes: readonly IdType[];
 }) {
   const [statusFilter, setStatusFilter] = useState<string>("PENDING_CONFIRMATION");
+  const [sortOrder, setSortOrder] = useState<"asc" | "desc">("asc");
   const [search, setSearch] = useState("");
   const [orders, setOrders] = useState<InboxOrder[]>([]);
   const [counts, setCounts] = useState({
@@ -103,13 +122,15 @@ export function InboxClient({
 
   const [customers, setCustomers] = useState<CustomerOption[]>([]);
   const [existingCustomerId, setExistingCustomerId] = useState<string>("");
-  const [custName, setCustName] = useState("");
+  const [custFirstName, setCustFirstName] = useState("");
+  const [custLastName, setCustLastName] = useState("");
   const [custIdType, setCustIdType] = useState<IdType>(allowedIdTypes[0] ?? "CEDULA");
   const [custIdNumber, setCustIdNumber] = useState("");
   const [custPhone, setCustPhone] = useState("");
   const [custAddress, setCustAddress] = useState("");
 
   const [busy, setBusy] = useState(false);
+  const [confirmCancelOpen, setConfirmCancelOpen] = useState(false);
   const [feedback, setFeedback] = useState<{ type: "ok" | "err"; msg: string } | null>(null);
 
   const loadOrders = useCallback(async () => {
@@ -117,6 +138,7 @@ export function InboxClient({
     try {
       const params = new URLSearchParams();
       if (statusFilter !== "ALL") params.set("status", statusFilter);
+      params.set("sort", sortOrder);
       if (search.trim()) params.set("q", search.trim());
       const res = await fetch(`/api/admin/${slug}/orders?${params.toString()}`);
       const data = await res.json();
@@ -127,7 +149,7 @@ export function InboxClient({
     } finally {
       setLoading(false);
     }
-  }, [slug, statusFilter, search]);
+  }, [slug, statusFilter, sortOrder, search]);
 
   const loadOrderDetail = useCallback(
     async (orderId: string) => {
@@ -149,7 +171,10 @@ export function InboxClient({
       setDeliveryFee(ord.deliveryFee);
       setDiscountAmount(ord.discountAmount);
       setExistingCustomerId(ord.customer?.id ?? "");
-      setCustName(ord.customer?.name ?? ord.guestName ?? "");
+      const fullGuest = (ord.customer?.name ?? ord.guestName ?? "").trim();
+      const parts = fullGuest.split(/\s+/).filter(Boolean);
+      setCustFirstName(parts[0] ?? "");
+      setCustLastName(parts.slice(1).join(" ") ?? "");
       setCustIdType(ord.customer?.idType ?? allowedIdTypes[0] ?? "CEDULA");
       setCustIdNumber(ord.customer?.idNumber ?? "");
       setCustPhone(ord.customer?.phone ?? ord.guestPhone ?? "");
@@ -225,8 +250,11 @@ export function InboxClient({
 
   async function handleConfirmOrder() {
     if (!selectedOrder) return;
-    if (!custName.trim()) {
-      setFeedback({ type: "err", msg: "Ingresa el nombre del cliente para confirmar la venta." });
+    if (!custFirstName.trim() || !custLastName.trim() || !custIdNumber.trim()) {
+      setFeedback({
+        type: "err",
+        msg: "Ingresa Nombre, Apellido y Número de ID del cliente para confirmar.",
+      });
       return;
     }
     setBusy(true);
@@ -238,9 +266,11 @@ export function InboxClient({
         body: JSON.stringify({
           customer: {
             ...(existingCustomerId ? { existingCustomerId } : {}),
-            name: custName.trim(),
+            firstName: custFirstName.trim(),
+            lastName: custLastName.trim(),
+            name: `${custFirstName.trim()} ${custLastName.trim()}`,
             idType: custIdType,
-            idNumber: custIdNumber.trim() || null,
+            idNumber: custIdNumber.trim(),
             phone: custPhone.trim() || null,
             address: custAddress.trim() || null,
           },
@@ -276,6 +306,7 @@ export function InboxClient({
       if (!res.ok) {
         setFeedback({ type: "err", msg: data?.error?.message ?? "Error al cancelar." });
       } else {
+        setConfirmCancelOpen(false);
         setFeedback({ type: "ok", msg: `Pedido ${selectedOrder.orderCode} cancelado.` });
         await loadOrderDetail(selectedOrder.id);
         await loadOrders();
@@ -315,14 +346,25 @@ export function InboxClient({
           ))}
         </div>
 
-        <div className="relative w-full sm:w-64">
-          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
-          <Input
-            placeholder="Buscar #código, nombre..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            className="pl-9"
-          />
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => setSortOrder((s) => (s === "asc" ? "desc" : "asc"))}
+          >
+            <ArrowUpDown className="mr-1.5 h-3.5 w-3.5" />
+            {sortOrder === "asc" ? "Primeros en llegar" : "Más recientes"}
+          </Button>
+          <div className="relative w-full sm:w-60">
+            <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+            <Input
+              placeholder="Buscar #código, nombre..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="pl-9"
+            />
+          </div>
         </div>
       </div>
 
@@ -381,6 +423,10 @@ export function InboxClient({
                     exchangeRate={ord.exchangeRateSnapshot}
                     className="text-right"
                   />
+                </div>
+                <div className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-500">
+                  <Clock className="h-3 w-3" />
+                  <span>{formatOrderDateTime(ord.createdAt, country)}</span>
                 </div>
               </button>
             ))
@@ -577,7 +623,14 @@ export function InboxClient({
                             setExistingCustomerId(id);
                             const found = customers.find((c) => c.id === id);
                             if (found) {
-                              setCustName(found.name);
+                              setCustFirstName(
+                                found.firstName ?? found.name.split(/\s+/)[0] ?? ""
+                              );
+                              setCustLastName(
+                                found.lastName ??
+                                  found.name.split(/\s+/).slice(1).join(" ") ??
+                                  ""
+                              );
                               if (found.idType) setCustIdType(found.idType);
                               setCustIdNumber(found.idNumber ?? "");
                               setCustPhone(found.phone ?? "");
@@ -597,36 +650,28 @@ export function InboxClient({
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div className="space-y-1">
-                        <Label className="text-xs">Nombre completo *</Label>
+                        <Label className="text-xs">Nombre *</Label>
                         <Input
-                          value={custName}
-                          onChange={(e) => setCustName(e.target.value)}
-                          placeholder="Nombre del cliente"
+                          value={custFirstName}
+                          onChange={(e) => setCustFirstName(e.target.value)}
+                          placeholder="Ej. María"
                         />
                       </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        <div className="space-y-1">
-                          <Label className="text-xs">Tipo ID</Label>
-                          <select
-                            className="w-full rounded-md border bg-white px-2 py-2 text-sm"
-                            value={custIdType}
-                            onChange={(e) => setCustIdType(e.target.value as IdType)}
-                          >
-                            {allowedIdTypes.map((t) => (
-                              <option key={t} value={t}>
-                                {t}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                        <div className="col-span-2 space-y-1">
-                          <Label className="text-xs">Número ID</Label>
-                          <Input
-                            value={custIdNumber}
-                            onChange={(e) => setCustIdNumber(e.target.value)}
-                            placeholder={country === "VE" ? "V-12345678" : "RFC / CURP"}
-                          />
-                        </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">Apellido *</Label>
+                        <Input
+                          value={custLastName}
+                          onChange={(e) => setCustLastName(e.target.value)}
+                          placeholder="Ej. López"
+                        />
+                      </div>
+                      <div className="space-y-1">
+                        <Label className="text-xs">ID (Cédula / RIF / RFC / CURP) *</Label>
+                        <Input
+                          value={custIdNumber}
+                          onChange={(e) => setCustIdNumber(e.target.value)}
+                          placeholder={country === "VE" ? "V-12345678" : "RFC / CURP"}
+                        />
                       </div>
                       <div className="space-y-1">
                         <Label className="text-xs">Teléfono</Label>
@@ -635,11 +680,14 @@ export function InboxClient({
                           onChange={(e) => setCustPhone(e.target.value)}
                         />
                       </div>
-                      <div className="space-y-1">
-                        <Label className="text-xs">Dirección</Label>
+                      <div className="space-y-1 sm:col-span-2">
+                        <Label className="text-xs">
+                          Dirección (opcional · se recomienda indicar Ciudad / Población)
+                        </Label>
                         <Input
                           value={custAddress}
                           onChange={(e) => setCustAddress(e.target.value)}
+                          placeholder="Ej. Maracaibo, Centro / Monterrey, Nuevo León (opcional)"
                         />
                       </div>
                     </div>
@@ -674,7 +722,7 @@ export function InboxClient({
                         type="button"
                         variant="destructive"
                         disabled={busy}
-                        onClick={handleCancelOrder}
+                        onClick={() => setConfirmCancelOpen(true)}
                       >
                         <XCircle className="mr-1.5 h-4 w-4" />
                         Cancelar
@@ -699,6 +747,15 @@ export function InboxClient({
           )}
         </div>
       </div>
+      <ConfirmDeleteDialog
+        open={confirmCancelOpen}
+        onOpenChange={setConfirmCancelOpen}
+        title="¿Cancelar este pedido?"
+        description={`El ticket ${selectedOrder?.orderCode ?? ""} pasará a estado Cancelado sin afectar tu inventario.`}
+        confirmLabel="Sí, cancelar pedido"
+        loading={busy}
+        onConfirm={handleCancelOrder}
+      />
     </div>
   );
 }

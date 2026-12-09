@@ -10,6 +10,7 @@ const patchCategorySchema = z.object({
   slug: z.string().trim().min(1).max(96).optional(),
   sortOrder: z.coerce.number().int().min(0).max(9999).optional(),
   isActive: z.boolean().optional(),
+  mediaAssetId: z.string().uuid().nullable().optional(),
 });
 
 export async function PATCH(
@@ -37,6 +38,21 @@ export async function PATCH(
       throw new AppError(404, "NOT_FOUND", "Categoría no encontrada.");
     }
 
+    let imageUrl: string | null | undefined;
+    if (parsed.mediaAssetId !== undefined) {
+      if (parsed.mediaAssetId === null) {
+        imageUrl = null;
+      } else {
+        const asset = await prisma.mediaAsset.findFirst({
+          where: { id: parsed.mediaAssetId, tenantId: ctx.tenant.id },
+        });
+        if (!asset) {
+          throw new AppError(422, "VALIDATION_ERROR", "La imagen no pertenece a esta tienda.");
+        }
+        imageUrl = asset.thumbUrl;
+      }
+    }
+
     const category = await prisma.category.update({
       where: { id: existing.id },
       data: {
@@ -44,6 +60,9 @@ export async function PATCH(
         ...(parsed.slug !== undefined ? { slug: slugify(parsed.slug) } : {}),
         ...(parsed.sortOrder !== undefined ? { sortOrder: parsed.sortOrder } : {}),
         ...(parsed.isActive !== undefined ? { isActive: parsed.isActive } : {}),
+        ...(parsed.mediaAssetId !== undefined
+          ? { mediaAssetId: parsed.mediaAssetId, imageUrl }
+          : {}),
       },
     });
 

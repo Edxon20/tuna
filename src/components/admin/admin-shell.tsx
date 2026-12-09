@@ -11,6 +11,7 @@ import {
   Inbox,
   LayoutDashboard,
   LogOut,
+  MessageSquare,
   Package,
   Palette,
   Settings,
@@ -43,6 +44,7 @@ export function AdminShell({
   const navItems = [
     { href: `/admin/${slug}`, label: "Resumen", icon: LayoutDashboard, exact: true },
     { href: `/admin/${slug}/buzon`, label: "Buzón de Pedidos", icon: Inbox },
+    { href: `/admin/${slug}/mensajes`, label: "Mensajes", icon: MessageSquare },
     { href: `/admin/${slug}/productos`, label: "Productos", icon: Package },
     { href: `/admin/${slug}/productos/importar`, label: "Importar CSV/JSON", icon: Upload },
     { href: `/admin/${slug}/categorias`, label: "Categorías", icon: FolderTree },

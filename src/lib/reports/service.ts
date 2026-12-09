@@ -242,8 +242,7 @@ export async function buildReportXlsx(report: TenantReportResult): Promise<Buffe
     ]),
   ];
 
-  const buffer = await writeXlsxFile(rows as never, { buffer: true } as never);
-  return Buffer.from(buffer as unknown as ArrayBuffer);
+  return writeXlsxFile(rows as never).toBuffer();
 }
 
 export async function buildReportPdf(

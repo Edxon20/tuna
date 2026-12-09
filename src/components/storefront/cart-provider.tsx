@@ -140,7 +140,7 @@ export function CartProvider({
     <CartContext.Provider value={value}>
       {children}
       {toastItem && (
-        <div className="pointer-events-none fixed bottom-5 right-5 z-50 animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-200">
+        <div className="pointer-events-none fixed bottom-20 right-5 z-50 animate-in fade-in slide-in-from-bottom-4 zoom-in-95 duration-200">
           <div className="flex items-center gap-3 rounded-xl border border-emerald-200 bg-white px-4 py-3 shadow-lg">
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
               <CheckCircle2 className="h-5 w-5" />

@@ -90,17 +90,26 @@ export function LoginForm({ nextUrl }: { nextUrl?: string }) {
         <CardDescription>Accede al panel de tu tienda o al control global.</CardDescription>
       </CardHeader>
       <CardContent>
-        <Button
-          type="button"
-          variant="outline"
-          disabled={loading}
-          onClick={handleGoogleLogin}
-          className="mb-4 w-full font-semibold"
-        >
-          Continuar con Google
-        </Button>
+        {loading ? (
+          <div className="flex flex-col items-center justify-center gap-3 py-12 text-center animate-in fade-in duration-200">
+            <Loader2 className="h-8 w-8 animate-spin text-teal-700 dark:text-teal-400" />
+            <div className="text-sm font-semibold text-slate-700 dark:text-slate-200">
+              Iniciando sesión...
+            </div>
+          </div>
+        ) : (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              disabled={loading}
+              onClick={handleGoogleLogin}
+              className="mb-4 w-full font-semibold"
+            >
+              Continuar con Google
+            </Button>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
             <Label htmlFor="email">Correo electrónico</Label>
             <Input
@@ -147,7 +156,9 @@ export function LoginForm({ nextUrl }: { nextUrl?: string }) {
               Créala gratis aquí
             </Link>
           </p>
-        </form>
+            </form>
+          </>
+        )}
       </CardContent>
     </Card>
   );

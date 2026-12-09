@@ -151,6 +151,54 @@ export function CreateStoreWizard({
     return () => clearTimeout(timer);
   }, [slug]);
 
+  useEffect(() => {
+    if (!sessionUser) return;
+    const timer = setTimeout(() => {
+      try {
+        const raw = window.localStorage.getItem("tuna_pending_onboarding");
+        if (!raw) return;
+        const pending = JSON.parse(raw) as {
+          storeName: string;
+          slug: string;
+          country: "MX" | "VE";
+          whatsappPhone: string;
+          rubro: (typeof RUBRO_OPTIONS)[number]["value"];
+        };
+        window.localStorage.removeItem("tuna_pending_onboarding");
+        setStoreName(pending.storeName);
+        setSlug(pending.slug);
+        setSlugTouched(true);
+        setCountry(pending.country);
+        setWhatsappPhone(pending.whatsappPhone);
+        setRubro(pending.rubro);
+        setSubmitting(true);
+
+        fetch("/api/onboarding", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(pending),
+        })
+          .then(async (res) => {
+            const data = await res.json();
+            if (!res.ok) {
+              setErrorMsg(data?.error?.message ?? "No se pudo crear la tienda.");
+              setSubmitting(false);
+              return;
+            }
+            router.push(data.redirectUrl ?? `/admin/${data.tenant.slug}`);
+            router.refresh();
+          })
+          .catch(() => {
+            setErrorMsg("Error de conexión al crear la tienda.");
+            setSubmitting(false);
+          });
+      } catch {
+        // ignore invalid localStorage
+      }
+    }, 0);
+    return () => clearTimeout(timer);
+  }, [sessionUser, router]);
+
   async function handleGoogleSignIn() {
     setErrorMsg(null);
     setGoogleLoading(true);
@@ -182,6 +230,26 @@ export function CreateStoreWizard({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setErrorMsg(null);
+
+    if (!sessionUser) {
+      try {
+        window.localStorage.setItem(
+          "tuna_pending_onboarding",
+          JSON.stringify({
+            storeName: storeName.trim(),
+            slug: slug.trim().toLowerCase(),
+            country,
+            whatsappPhone: whatsappPhone.trim(),
+            rubro,
+          })
+        );
+      } catch {
+        // ignore
+      }
+      await handleGoogleSignIn();
+      return;
+    }
+
     setSubmitting(true);
 
     try {
@@ -189,13 +257,6 @@ export function CreateStoreWizard({
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          ...(sessionUser
-            ? {}
-            : {
-                ownerName,
-                email,
-                password,
-              }),
           storeName,
           slug: slug.trim().toLowerCase(),
           country,
@@ -232,34 +293,38 @@ export function CreateStoreWizard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {sessionUser ? (
-          <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-sm">
-            <div className="font-semibold text-emerald-900">
-              Cuenta verificada con Google: {sessionUser.name} ({sessionUser.email})
+        {submitting || googleLoading ? (
+          <div className="flex flex-col items-center justify-center gap-4 py-16 text-center animate-in fade-in duration-200">
+            <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-teal-700/10 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300">
+              <Loader2 className="h-7 w-7 animate-spin" />
+            </div>
+            <div>
+              <div className="text-base font-bold text-slate-900 dark:text-white">
+                {googleLoading
+                  ? "Conectando con Google..."
+                  : "Preparando tu tienda y panel..."}
+              </div>
+              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+                Esto tomará solo un momento.
+              </p>
             </div>
           </div>
         ) : (
-          <div className="mb-6 space-y-3 rounded-xl border bg-slate-50 p-4 text-center">
-            <p className="text-xs text-slate-600">
-              Para evitar multicuentas y proteger tu tienda, el registro requiere iniciar sesión con
-              Google.
-            </p>
-            <Button
-              type="button"
-              variant="outline"
-              disabled={googleLoading}
-              onClick={handleGoogleSignIn}
-              className="w-full bg-white py-5 text-sm font-semibold"
-            >
-              {googleLoading ? (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              ) : null}
-              Continuar con Google
-            </Button>
-          </div>
-        )}
+          <>
+            {sessionUser ? (
+              <div className="mb-6 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-sm">
+                <div className="font-semibold text-emerald-900">
+                  Cuenta verificada con Google: {sessionUser.name} ({sessionUser.email})
+                </div>
+              </div>
+            ) : (
+              <div className="mb-5 rounded-xl border bg-slate-50 px-4 py-3 text-xs text-slate-600">
+                Completa los datos de tu tienda y al final continuarás con <strong>Google</strong>{" "}
+                para verificar tu cuenta y entrar directo a tu panel.
+              </div>
+            )}
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-2">
@@ -379,8 +444,8 @@ export function CreateStoreWizard({
                   onClick={() => setRubro(opt.value)}
                   className={`rounded-lg border p-3 text-left transition ${
                     rubro === opt.value
-                      ? "border-teal-700 bg-teal-50 ring-1 ring-teal-700"
-                      : "border-slate-200 hover:bg-slate-50"
+                      ? "border-teal-700 bg-teal-50 ring-1 ring-teal-700 dark:border-teal-400 dark:bg-teal-950/60 dark:ring-teal-400"
+                      : "border-slate-200 hover:bg-slate-50 dark:border-slate-700 dark:hover:bg-slate-800"
                   }`}
                 >
                   <div className="text-sm font-semibold text-slate-900">{opt.title}</div>
@@ -398,19 +463,29 @@ export function CreateStoreWizard({
 
           <Button
             type="submit"
-            disabled={!sessionUser || submitting || slugStatus.available === false}
-            className="w-full bg-teal-700 py-5 text-base hover:bg-teal-800"
+            disabled={
+              submitting ||
+              googleLoading ||
+              slugStatus.available !== true ||
+              storeName.trim().length < 2 ||
+              whatsappPhone.trim().length < 8
+            }
+            className="w-full bg-teal-700 py-5 text-base text-white hover:bg-teal-800"
           >
-            {submitting ? (
+            {submitting || googleLoading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Creando tu tienda...
+                {googleLoading ? "Redirigiendo a Google..." : "Creando tu tienda..."}
               </>
-            ) : (
+            ) : sessionUser ? (
               "Crear tienda y entrar a mi panel"
+            ) : (
+              "Crear tienda y continuar con Google"
             )}
           </Button>
-        </form>
+            </form>
+          </>
+        )}
       </CardContent>
     </Card>
   );

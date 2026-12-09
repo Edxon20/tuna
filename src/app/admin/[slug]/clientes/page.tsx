@@ -5,11 +5,14 @@ import { useParams } from "next/navigation";
 import { Plus, Search, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
 interface CustomerRow {
   id: string;
+  firstName: string | null;
+  lastName: string | null;
   name: string;
   idType: string | null;
   idNumber: string | null;
@@ -23,12 +26,15 @@ export default function AdminCustomersPage() {
   const { slug } = useParams<{ slug: string }>();
   const [customers, setCustomers] = useState<CustomerRow[]>([]);
   const [q, setQ] = useState("");
-  const [name, setName] = useState("");
-  const [idType, setIdType] = useState("CEDULA");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
   const [idNumber, setIdNumber] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
   const [error, setError] = useState<string | null>(null);
+
+  const [deleteTarget, setDeleteTarget] = useState<CustomerRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   const load = useCallback(async () => {
     const params = new URLSearchParams();
@@ -52,11 +58,12 @@ export default function AdminCustomersPage() {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        name,
-        idType,
-        idNumber: idNumber || null,
-        phone: phone || null,
-        address: address || null,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        idType: null,
+        idNumber: idNumber.trim(),
+        phone: phone.trim() || null,
+        address: address.trim() || null,
       }),
     });
     const data = await res.json();
@@ -64,16 +71,24 @@ export default function AdminCustomersPage() {
       setError(data?.error?.message ?? "Error al guardar cliente.");
       return;
     }
-    setName("");
+    setFirstName("");
+    setLastName("");
     setIdNumber("");
     setPhone("");
     setAddress("");
     await load();
   }
 
-  async function handleDelete(id: string) {
-    await fetch(`/api/admin/${slug}/customers/${id}`, { method: "DELETE" });
-    await load();
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/${slug}/customers/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
   }
 
   return (
@@ -82,7 +97,7 @@ export default function AdminCustomersPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Agenda de Clientes (CRM)</h1>
           <p className="text-sm text-slate-600">
-            Clientes registrados al procesar tickets o agregados manualmente.
+            Registra clientes con su ID, nombre, apellido y teléfono para comprobantes y métricas.
           </p>
         </div>
         <div className="relative w-full sm:w-64">
@@ -101,45 +116,57 @@ export default function AdminCustomersPage() {
           <CardTitle className="text-base">Registrar cliente</CardTitle>
         </CardHeader>
         <CardContent>
-          <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-5">
+          <form onSubmit={handleCreate} className="grid gap-3 sm:grid-cols-6">
             <div className="space-y-1 sm:col-span-2">
-              <Label>Nombre</Label>
-              <Input required value={name} onChange={(e) => setName(e.target.value)} />
+              <Label>Nombre *</Label>
+              <Input
+                required
+                placeholder="Ej. María"
+                value={firstName}
+                onChange={(e) => setFirstName(e.target.value)}
+              />
             </div>
-            <div className="space-y-1">
-              <Label>Tipo ID</Label>
-              <select
-                className="w-full rounded-md border bg-white px-2 py-2 text-sm"
-                value={idType}
-                onChange={(e) => setIdType(e.target.value)}
-              >
-                <option value="CEDULA">CEDULA (VE)</option>
-                <option value="RIF">RIF (VE)</option>
-                <option value="PASAPORTE">PASAPORTE (VE)</option>
-                <option value="RFC">RFC (MX)</option>
-                <option value="CURP">CURP (MX)</option>
-                <option value="OTHER">OTHER (MX)</option>
-              </select>
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Apellido *</Label>
+              <Input
+                required
+                placeholder="Ej. López"
+                value={lastName}
+                onChange={(e) => setLastName(e.target.value)}
+              />
             </div>
-            <div className="space-y-1">
-              <Label>Número ID</Label>
-              <Input value={idNumber} onChange={(e) => setIdNumber(e.target.value)} />
+            <div className="space-y-1 sm:col-span-2">
+              <Label>ID (Cédula / RIF / RFC / CURP) *</Label>
+              <Input
+                required
+                placeholder="Ej. V-12345678 o RFC"
+                value={idNumber}
+                onChange={(e) => setIdNumber(e.target.value)}
+              />
             </div>
-            <div className="space-y-1">
-              <Label>Teléfono</Label>
-              <Input value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <div className="space-y-1 sm:col-span-2">
+              <Label>Teléfono / WhatsApp</Label>
+              <Input
+                placeholder="+584141234567"
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
             </div>
-            <div className="space-y-1 sm:col-span-4">
-              <Label>Dirección</Label>
-              <Input value={address} onChange={(e) => setAddress(e.target.value)} />
+            <div className="space-y-1 sm:col-span-3">
+              <Label>Dirección (opcional · se recomienda Ciudad / Población)</Label>
+              <Input
+                placeholder="Ej. Maracaibo, Centro / Monterrey, NL (opcional)"
+                value={address}
+                onChange={(e) => setAddress(e.target.value)}
+              />
             </div>
             <div className="flex items-end">
-              <Button type="submit" className="w-full bg-teal-700 hover:bg-teal-800">
+              <Button type="submit" className="w-full bg-teal-700 text-white hover:bg-teal-800">
                 <Plus className="mr-1.5 h-4 w-4" />
                 Agregar
               </Button>
             </div>
-            {error && <p className="text-sm text-red-600 sm:col-span-5">{error}</p>}
+            {error && <p className="text-sm text-red-600 sm:col-span-6">{error}</p>}
           </form>
         </CardContent>
       </Card>
@@ -157,14 +184,15 @@ export default function AdminCustomersPage() {
                   <div className="font-medium text-slate-900">{c.name}</div>
                   <div className="text-xs text-slate-500">
                     {c.idNumber ? `${c.idType ?? "ID"}: ${c.idNumber} · ` : ""}
-                    {c.phone ?? "Sin teléfono"} · Pedidos: {c._count?.orders ?? 0}
+                    {c.phone ?? "Sin teléfono"}
+                    {c.address ? ` · ${c.address}` : ""} · Pedidos: {c._count?.orders ?? 0}
                   </div>
                 </div>
                 <Button
                   variant="ghost"
                   size="icon"
                   className="text-red-600"
-                  onClick={() => handleDelete(c.id)}
+                  onClick={() => setDeleteTarget(c)}
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
@@ -173,6 +201,15 @@ export default function AdminCustomersPage() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDeleteDialog
+        open={deleteTarget !== null}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={`¿Eliminar cliente "${deleteTarget?.name ?? ""}"?`}
+        description="Se eliminará de tu agenda CRM. Sus pedidos confirmados conservarán el historial."
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

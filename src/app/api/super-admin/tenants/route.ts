@@ -33,6 +33,7 @@ export async function GET(request: NextRequest) {
       include: {
         _count: { select: { orders: true, products: true, members: true } },
         featureFlags: { orderBy: { moduleKey: "asc" } },
+        theme: { select: { customDesignEnabled: true, customDesignId: true, templatePreset: true, layoutPreset: true } },
         members: {
           where: { role: "OWNER" },
           include: {

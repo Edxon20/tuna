@@ -7,12 +7,14 @@ import { prisma } from "@/lib/db/prisma";
 import { AppError, errorResponse } from "@/lib/http/errors";
 
 const customerSchema = z.object({
-  name: z.string().trim().min(2, "El nombre es obligatorio.").max(140),
+  firstName: z.string().trim().min(2, "El nombre es obligatorio.").max(80).optional(),
+  lastName: z.string().trim().min(2, "El apellido es obligatorio.").max(80).optional(),
+  name: z.string().trim().min(2, "El nombre es obligatorio.").max(140).optional(),
   idType: z
     .enum(["CEDULA", "RIF", "RFC", "CURP", "PASAPORTE", "OTHER"])
     .nullable()
     .optional(),
-  idNumber: z.string().trim().max(40).nullable().optional(),
+  idNumber: z.string().trim().min(2, "El número de documento es obligatorio.").max(40).nullable().optional(),
   phone: z.string().trim().max(30).nullable().optional(),
   email: z.string().trim().email().nullable().optional().or(z.literal("")),
   address: z.string().trim().max(500).nullable().optional(),
@@ -103,10 +105,23 @@ export async function POST(
       );
     }
 
+    const resolvedFirst = parsed.firstName?.trim() || null;
+    const resolvedLast = parsed.lastName?.trim() || null;
+    const resolvedName =
+      resolvedFirst && resolvedLast
+        ? `${resolvedFirst} ${resolvedLast}`
+        : parsed.name?.trim() || "";
+
+    if (!resolvedName) {
+      throw new AppError(422, "VALIDATION_ERROR", "Debes indicar el nombre y apellido del cliente.");
+    }
+
     const customer = await prisma.customer.create({
       data: {
         tenantId: ctx.tenant.id,
-        name: parsed.name,
+        firstName: resolvedFirst,
+        lastName: resolvedLast,
+        name: resolvedName,
         idType: parsed.idType ?? null,
         idNumber: parsed.idNumber ?? null,
         phone: parsed.phone ?? null,

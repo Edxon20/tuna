@@ -10,6 +10,7 @@ const createCategorySchema = z.object({
   slug: z.string().trim().max(96).optional(),
   sortOrder: z.coerce.number().int().min(0).max(9999).default(0),
   isActive: z.boolean().default(true),
+  mediaAssetId: z.string().uuid().nullable().optional(),
 });
 
 export async function GET(
@@ -58,6 +59,17 @@ export async function POST(
       throw new AppError(422, "VALIDATION_ERROR", "No se pudo generar un slug válido.");
     }
 
+    let imageUrl: string | null = null;
+    if (parsed.mediaAssetId) {
+      const asset = await prisma.mediaAsset.findFirst({
+        where: { id: parsed.mediaAssetId, tenantId: ctx.tenant.id },
+      });
+      if (!asset) {
+        throw new AppError(422, "VALIDATION_ERROR", "La imagen no pertenece a esta tienda.");
+      }
+      imageUrl = asset.thumbUrl;
+    }
+
     const category = await prisma.category.create({
       data: {
         tenantId: ctx.tenant.id,
@@ -65,6 +77,8 @@ export async function POST(
         slug: catSlug,
         sortOrder: parsed.sortOrder,
         isActive: parsed.isActive,
+        mediaAssetId: parsed.mediaAssetId ?? null,
+        imageUrl,
       },
     });
 

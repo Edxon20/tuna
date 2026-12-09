@@ -3,10 +3,11 @@
 import React, { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { Download, Image as ImageIcon, Loader2, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Download, Image as ImageIcon, Loader2, Pencil, Plus, Search, Trash2, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import {
   Dialog,
   DialogContent,
@@ -20,6 +21,7 @@ interface ProductRow {
   id: string;
   name: string;
   slug: string;
+  description: string | null;
   isActive: boolean;
   isFeatured: boolean;
   primaryMediaAssetId: string | null;
@@ -75,18 +77,27 @@ export default function AdminProductsPage() {
   const [showNew, setShowNew] = useState(false);
 
   const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
   const [categoryId, setCategoryId] = useState("");
   const [sku, setSku] = useState("");
+  const [skuTouched, setSkuTouched] = useState(false);
   const [variantName, setVariantName] = useState("Estándar");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("10");
+  const [trackStock, setTrackStock] = useState(true);
+  const [isFeatured, setIsFeatured] = useState(false);
   const [newMediaAssetId, setNewMediaAssetId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [storeCountry, setStoreCountry] = useState<"MX" | "VE">("MX");
   const [veRate, setVeRate] = useState<number | null>(null);
+  const [isManualRate, setIsManualRate] = useState(false);
   const [priceBs, setPriceBs] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [filterCatId, setFilterCatId] = useState("all");
+  const [deleteTarget, setDeleteTarget] = useState<ProductRow | null>(null);
+  const [deleting, setDeleting] = useState(false);
 
   // Image picker modal state: targetProductId === "NEW" or an existing product.id
   const [pickerTarget, setPickerTarget] = useState<string | null>(null);
@@ -122,6 +133,7 @@ export default function AdminProductsPage() {
       if (mRes.ok) setMediaAssets(mData.assets ?? []);
       if (sRes.ok && sData?.settings) {
         setStoreCountry(sData.settings.country ?? "MX");
+        setIsManualRate(Boolean(sData.settings.useManualExchangeRate));
         const r = Number(sData.effectiveExchangeRate?.rate ?? 0);
         setVeRate(Number.isFinite(r) && r > 0 ? r : null);
       }
@@ -147,17 +159,18 @@ export default function AdminProductsPage() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           name,
+          description: description.trim() || null,
           categoryId: categoryId || null,
           primaryMediaAssetId: newMediaAssetId,
           isActive: true,
-          isFeatured: false,
+          isFeatured,
           variants: [
             {
               sku: sku.trim(),
               name: variantName.trim() || "Estándar",
               price: Number(price),
               stock: Number(stock || 0),
-              trackStock: true,
+              trackStock,
               attributes: {},
               isActive: true,
             },
@@ -169,8 +182,13 @@ export default function AdminProductsPage() {
         setError(data?.error?.message ?? "No se pudo crear el producto.");
       } else {
         setName("");
+        setDescription("");
         setSku("");
+        setSkuTouched(false);
         setPrice("");
+        setPriceBs("");
+        setIsFeatured(false);
+        setTrackStock(true);
         setNewMediaAssetId(null);
         setShowNew(false);
         await load();
@@ -180,9 +198,16 @@ export default function AdminProductsPage() {
     }
   }
 
-  async function handleDelete(productId: string) {
-    await fetch(`/api/admin/${slug}/products/${productId}`, { method: "DELETE" });
-    await load();
+  async function confirmDelete() {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await fetch(`/api/admin/${slug}/products/${deleteTarget.id}`, { method: "DELETE" });
+      setDeleteTarget(null);
+      await load();
+    } finally {
+      setDeleting(false);
+    }
   }
 
   function openEditModal(product: ProductRow) {
@@ -330,7 +355,24 @@ export default function AdminProductsPage() {
             <form onSubmit={handleCreate} className="grid gap-4 sm:grid-cols-3">
               <div className="space-y-1.5">
                 <Label>Nombre</Label>
-                <Input required value={name} onChange={(e) => setName(e.target.value)} />
+                <Input
+                  required
+                  value={name}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setName(val);
+                    if (!skuTouched) {
+                      const auto = val
+                        .normalize("NFD")
+                        .replace(/[\u0300-\u036f]/g, "")
+                        .toUpperCase()
+                        .replace(/[^A-Z0-9]+/g, "-")
+                        .replace(/^-+|-+$/g, "")
+                        .slice(0, 14);
+                      setSku(auto ? `${auto}-01` : "");
+                    }
+                  }}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Categoría</Label>
@@ -348,8 +390,23 @@ export default function AdminProductsPage() {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label>SKU</Label>
-                <Input required value={sku} onChange={(e) => setSku(e.target.value)} />
+                <Label>SKU (autogenerado, editable)</Label>
+                <Input
+                  required
+                  value={sku}
+                  onChange={(e) => {
+                    setSkuTouched(true);
+                    setSku(e.target.value);
+                  }}
+                />
+              </div>
+              <div className="space-y-1.5 sm:col-span-3">
+                <Label>Descripción corta (opcional)</Label>
+                <Input
+                  placeholder="Ej. Elaborada al día con ingredientes frescos..."
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                />
               </div>
               <div className="space-y-1.5">
                 <Label>Variante</Label>
@@ -401,6 +458,24 @@ export default function AdminProductsPage() {
                   onChange={(e) => setStock(e.target.value)}
                 />
               </div>
+              <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={trackStock}
+                    onChange={(e) => setTrackStock(e.target.checked)}
+                  />
+                  Controlar inventario (desactiva para pedidos bajo encargo)
+                </label>
+                <label className="flex items-center gap-2 text-xs font-medium">
+                  <input
+                    type="checkbox"
+                    checked={isFeatured}
+                    onChange={(e) => setIsFeatured(e.target.checked)}
+                  />
+                  Destacar en portada
+                </label>
+              </div>
               <div className="flex items-center gap-3 sm:col-span-3">
                 <Button
                   type="button"
@@ -431,17 +506,56 @@ export default function AdminProductsPage() {
         </Card>
       )}
 
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="relative flex-1 min-w-[220px]">
+          <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
+          <Input
+            placeholder="Buscar producto o SKU..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="pl-9"
+          />
+        </div>
+        <select
+          className="rounded-md border bg-white px-3 py-2 text-sm"
+          value={filterCatId}
+          onChange={(e) => setFilterCatId(e.target.value)}
+        >
+          <option value="all">Todas las categorías</option>
+          {categories.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </select>
+        {storeCountry === "VE" && isManualRate && veRate && (
+          <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800">
+            Tasa manual activa: Bs. {veRate.toFixed(2)}
+          </Badge>
+        )}
+      </div>
+
       <Card>
         <CardContent className="p-0">
           {loading ? (
             <div className="py-10 text-center text-sm text-slate-500">Cargando catálogo...</div>
           ) : products.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
-              No hay productos todavía. Crea el primero o importa un CSV.
+              No hay productos todavía. Crea el primero o importa un Excel/CSV.
             </div>
           ) : (
             <div className="divide-y">
-              {products.map((p) => (
+              {products
+                .filter((p) => {
+                  const matchCat = filterCatId === "all" || p.category?.id === filterCatId;
+                  const q = searchQuery.trim().toLowerCase();
+                  const matchQ =
+                    !q ||
+                    p.name.toLowerCase().includes(q) ||
+                    p.variants.some((v) => v.sku.toLowerCase().includes(q));
+                  return matchCat && matchQ;
+                })
+                .map((p) => (
                 <div
                   key={p.id}
                   className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5"
@@ -466,12 +580,19 @@ export default function AdminProductsPage() {
                     <div>
                       <div className="flex items-center gap-2 font-semibold text-slate-900">
                         {p.name}
+                        {p.isFeatured && <Badge variant="outline">Destacado</Badge>}
                         {!p.isActive && <Badge variant="secondary">Archivado</Badge>}
                       </div>
                       <div className="mt-0.5 text-xs text-slate-500">
                         {p.category?.name ?? "Sin categoría"} ·{" "}
                         {p.variants
-                          .map((v) => `${v.sku} (${v.name}: ${v.price} | Stock: ${v.stock})`)
+                          .map((v) => {
+                            const bsLabel =
+                              storeCountry === "VE" && veRate
+                                ? ` / Bs. ${(Number(v.price) * veRate).toFixed(2)}${isManualRate ? " (Tasa manual)" : ""}`
+                                : "";
+                            return `${v.sku} (${v.name}: ${v.price}${bsLabel} | Stock: ${v.trackStock ? v.stock : "Bajo pedido"})`;
+                          })
                           .join(" · ")}
                       </div>
                     </div>
@@ -497,7 +618,7 @@ export default function AdminProductsPage() {
                       variant="ghost"
                       size="icon"
                       className="text-red-600"
-                      onClick={() => handleDelete(p.id)}
+                      onClick={() => setDeleteTarget(p)}
                     >
                       <Trash2 className="h-4 w-4" />
                     </Button>
@@ -663,6 +784,14 @@ export default function AdminProductsPage() {
           </div>
         </DialogContent>
       </Dialog>
+      <ConfirmDeleteDialog
+        open={deleteTarget !== null}
+        onOpenChange={(o) => !o && setDeleteTarget(null)}
+        title={`¿Eliminar producto "${deleteTarget?.name ?? ""}"?`}
+        description="Si nunca tuvo ventas se eliminará definitivamente; si ya tiene pedidos confirmados se archivará para no dañar tus reportes."
+        loading={deleting}
+        onConfirm={confirmDelete}
+      />
     </div>
   );
 }

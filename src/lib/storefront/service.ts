@@ -90,6 +90,7 @@ export async function getStorefrontCatalog(
       rubro: tenant.rubro,
       whatsappPhone: tenant.whatsappPhone,
       whatsappMessageMode: tenant.whatsappMessageMode,
+      useManualExchangeRate: tenant.useManualExchangeRate,
     },
     theme,
     exchangeRate,

@@ -256,7 +256,7 @@ function createInMemorySeedPrisma() {
 }
 
 describe("F5 Canonical Prisma Schema & Deterministic Idempotent Seed", () => {
-  it("contains all 14 enums, 18 models, mandatory tenantId on business tables, and zero Float columns", () => {
+  it("contains all 14 enums, 19 models, mandatory tenantId on business tables, and zero Float columns", () => {
     const schemaPath = path.resolve(process.cwd(), "prisma", "schema.prisma");
     const schema = fs.readFileSync(schemaPath, "utf8");
 
@@ -264,7 +264,7 @@ describe("F5 Canonical Prisma Schema & Deterministic Idempotent Seed", () => {
     expect(enumMatches).toHaveLength(14);
 
     const modelMatches = [...schema.matchAll(/^model\s+(\w+)\s+\{([\s\S]*?)^\}/gm)];
-    expect(modelMatches).toHaveLength(18);
+    expect(modelMatches).toHaveLength(19);
 
     // Never use Float for money or rates
     expect(schema).not.toMatch(/\bFloat\b/);
@@ -282,6 +282,7 @@ describe("F5 Canonical Prisma Schema & Deterministic Idempotent Seed", () => {
       "OrderItem",
       "InventoryMovement",
       "AuditLog",
+      "StoreMessage",
     ];
 
     for (const modelName of tenantScopedModels) {

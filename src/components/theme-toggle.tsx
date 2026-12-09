@@ -31,9 +31,9 @@ export function ThemeToggle() {
       size="icon"
       onClick={toggle}
       title={dark ? "Cambiar a modo día" : "Cambiar a modo noche"}
-      className="fixed bottom-5 left-5 z-40 h-10 w-10 rounded-full shadow-md"
+      className="fixed bottom-5 right-5 z-50 h-11 w-11 rounded-full border-slate-300 bg-white text-slate-800 shadow-lg hover:bg-slate-100 dark:border-slate-600 dark:bg-slate-800 dark:text-amber-300 dark:hover:bg-slate-700"
     >
-      {dark ? <Sun className="h-4 w-4 text-amber-400" /> : <Moon className="h-4 w-4" />}
+      {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
     </Button>
   );
 }

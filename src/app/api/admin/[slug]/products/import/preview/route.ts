@@ -3,6 +3,7 @@ import { requireTenantAccess } from "@/lib/auth/guards";
 import {
   MAX_BULK_IMPORT_BYTES,
   parseCsvToRawRows,
+  parseXlsxToRawRows,
   previewBulkImport,
 } from "@/lib/catalog/bulk-service";
 import { AppError, errorResponse } from "@/lib/http/errors";
@@ -37,12 +38,18 @@ export async function POST(
         throw new AppError(413, "PAYLOAD_TOO_LARGE", "El archivo supera el límite de 5 MB.");
       }
 
-      const text = await file.text();
-      if (file.name.toLowerCase().endsWith(".json")) {
-        const parsedJson = JSON.parse(text);
-        rawRows = Array.isArray(parsedJson) ? parsedJson : parsedJson?.rows ?? [];
+      const lowerName = file.name.toLowerCase();
+      if (lowerName.endsWith(".xlsx")) {
+        const buf = Buffer.from(await file.arrayBuffer());
+        rawRows = await parseXlsxToRawRows(buf);
       } else {
-        rawRows = parseCsvToRawRows(text);
+        const text = await file.text();
+        if (lowerName.endsWith(".json")) {
+          const parsedJson = JSON.parse(text);
+          rawRows = Array.isArray(parsedJson) ? parsedJson : parsedJson?.rows ?? [];
+        } else {
+          rawRows = parseCsvToRawRows(text);
+        }
       }
     } else {
       let body: unknown;

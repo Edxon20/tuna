@@ -11,6 +11,7 @@ import { buildWhatsappMessageText, buildWhatsappUrl } from "@/lib/orders/whatsap
 export const adminOrdersQuerySchema = z.object({
   status: z.enum(["PENDING_CONFIRMATION", "CONFIRMED", "CANCELLED"]).optional(),
   q: z.string().trim().max(80).optional(),
+  sort: z.enum(["asc", "desc"]).default("asc"),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
@@ -38,7 +39,9 @@ export const patchOrderSchema = z.object({
 export const confirmOrderSchema = z.object({
   customer: z.object({
     existingCustomerId: z.string().uuid().optional(),
-    name: z.string().trim().min(2, "El nombre del cliente es obligatorio.").max(140),
+    firstName: z.string().trim().min(2, "El nombre es obligatorio.").max(80).optional(),
+    lastName: z.string().trim().min(2, "El apellido es obligatorio.").max(80).optional(),
+    name: z.string().trim().min(2, "El nombre del cliente es obligatorio.").max(140).optional(),
     idType: z
       .enum(["CEDULA", "RIF", "RFC", "CURP", "PASAPORTE", "OTHER"])
       .nullable()
@@ -157,7 +160,7 @@ export async function listTenantOrders(
         },
         items: { orderBy: { createdAt: "asc" } },
       },
-      orderBy: { createdAt: "desc" },
+      orderBy: { createdAt: query.sort },
       skip: (query.page - 1) * query.limit,
       take: query.limit,
     }),
@@ -432,6 +435,13 @@ export async function confirmTenantOrder(
       );
     }
 
+    const resolvedFirstName = input.customer.firstName?.trim() || null;
+    const resolvedLastName = input.customer.lastName?.trim() || null;
+    const resolvedFullName =
+      resolvedFirstName && resolvedLastName
+        ? `${resolvedFirstName} ${resolvedLastName}`
+        : input.customer.name?.trim() || "Cliente";
+
     let customerId: string;
     if (input.customer.existingCustomerId) {
       const existingCustomer = await tx.customer.findFirst({
@@ -443,7 +453,9 @@ export async function confirmTenantOrder(
       const updatedCustomer = await tx.customer.update({
         where: { id: existingCustomer.id },
         data: {
-          name: input.customer.name,
+          ...(resolvedFirstName ? { firstName: resolvedFirstName } : {}),
+          ...(resolvedLastName ? { lastName: resolvedLastName } : {}),
+          name: resolvedFullName,
           idType: input.customer.idType ?? existingCustomer.idType,
           idNumber: input.customer.idNumber ?? existingCustomer.idNumber,
           phone: input.customer.phone ?? existingCustomer.phone,
@@ -456,7 +468,9 @@ export async function confirmTenantOrder(
       const createdCustomer = await tx.customer.create({
         data: {
           tenantId: ctx.tenant.id,
-          name: input.customer.name,
+          firstName: resolvedFirstName,
+          lastName: resolvedLastName,
+          name: resolvedFullName,
           idType: input.customer.idType ?? null,
           idNumber: input.customer.idNumber ?? null,
           phone: input.customer.phone ?? order.guestPhone ?? null,

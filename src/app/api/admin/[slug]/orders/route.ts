@@ -17,6 +17,7 @@ export async function GET(
     const query = adminOrdersQuerySchema.parse({
       status: request.nextUrl.searchParams.get("status") ?? undefined,
       q: request.nextUrl.searchParams.get("q") ?? undefined,
+      sort: request.nextUrl.searchParams.get("sort") ?? "asc",
       page: request.nextUrl.searchParams.get("page") ?? 1,
       limit: request.nextUrl.searchParams.get("limit") ?? 20,
     });

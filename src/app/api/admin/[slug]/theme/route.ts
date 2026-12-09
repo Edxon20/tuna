@@ -27,6 +27,21 @@ const patchThemeSchema = z.object({
   contactEmail: z.string().trim().email().nullable().optional().or(z.literal("")),
   contactAddress: z.string().trim().max(500).nullable().optional(),
   instagramHandle: z.string().trim().max(60).nullable().optional(),
+  showInstagram: z.boolean().optional(),
+  tiktokHandle: z.string().trim().max(120).nullable().optional(),
+  showTiktok: z.boolean().optional(),
+  whatsappContact: z.string().trim().max(60).nullable().optional(),
+  showWhatsapp: z.boolean().optional(),
+  youtubeHandle: z.string().trim().max(120).nullable().optional(),
+  showYoutube: z.boolean().optional(),
+  twitchHandle: z.string().trim().max(120).nullable().optional(),
+  showTwitch: z.boolean().optional(),
+  templatePreset: z
+    .enum(["BODEGA", "PASTELERIA", "ROPA", "DELIVERY", "MERCADO", "MINIMAL"])
+    .optional(),
+  layoutPreset: z
+    .enum(["VISUAL_CATEGORIES", "HERO_TAGS", "COMPACT_MOBILE"])
+    .optional(),
 });
 
 export async function GET(
@@ -121,6 +136,17 @@ export async function PATCH(
         ...(parsed.contactEmail !== undefined ? { contactEmail: parsed.contactEmail || null } : {}),
         ...(parsed.contactAddress !== undefined ? { contactAddress: parsed.contactAddress } : {}),
         ...(parsed.instagramHandle !== undefined ? { instagramHandle: parsed.instagramHandle } : {}),
+        ...(parsed.showInstagram !== undefined ? { showInstagram: parsed.showInstagram } : {}),
+        ...(parsed.tiktokHandle !== undefined ? { tiktokHandle: parsed.tiktokHandle } : {}),
+        ...(parsed.showTiktok !== undefined ? { showTiktok: parsed.showTiktok } : {}),
+        ...(parsed.whatsappContact !== undefined ? { whatsappContact: parsed.whatsappContact } : {}),
+        ...(parsed.showWhatsapp !== undefined ? { showWhatsapp: parsed.showWhatsapp } : {}),
+        ...(parsed.youtubeHandle !== undefined ? { youtubeHandle: parsed.youtubeHandle } : {}),
+        ...(parsed.showYoutube !== undefined ? { showYoutube: parsed.showYoutube } : {}),
+        ...(parsed.twitchHandle !== undefined ? { twitchHandle: parsed.twitchHandle } : {}),
+        ...(parsed.showTwitch !== undefined ? { showTwitch: parsed.showTwitch } : {}),
+        ...(parsed.templatePreset !== undefined ? { templatePreset: parsed.templatePreset } : {}),
+        ...(parsed.layoutPreset !== undefined ? { layoutPreset: parsed.layoutPreset } : {}),
       },
       create: {
         tenantId: ctx.tenant.id,

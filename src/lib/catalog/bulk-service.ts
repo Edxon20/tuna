@@ -1,5 +1,7 @@
 import { InventoryReason, Prisma } from "@prisma/client";
 import Papa from "papaparse";
+import readXlsxFile from "read-excel-file/node";
+import writeXlsxFile from "write-excel-file/node";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/auth/audit";
 import { TenantAccessContext } from "@/lib/auth/guards";
@@ -80,7 +82,7 @@ export const bulkProductRowSchema = z.object({
 
 export type BulkProductRow = z.infer<typeof bulkProductRowSchema>;
 
-export async function exportTenantProducts(tenantId: string, format: "csv" | "json") {
+export async function exportTenantProducts(tenantId: string, format: "csv" | "json" | "xlsx") {
   const variants = await prisma.productVariant.findMany({
     where: { tenantId },
     include: {
@@ -112,6 +114,30 @@ export async function exportTenantProducts(tenantId: string, format: "csv" | "js
 
   if (format === "json") {
     return { format: "json" as const, rows: normalizedRows };
+  }
+
+  if (format === "xlsx") {
+    const sheetRows = [
+      BULK_CSV_HEADERS.map((h) => ({ value: h, fontWeight: "bold" as const })),
+      ...normalizedRows.map((r) => [
+        { value: r.sku },
+        { value: r.product_slug },
+        { value: r.product_name },
+        { value: r.category_slug },
+        { value: r.category_name },
+        { value: r.description },
+        { value: String(r.is_active) },
+        { value: String(r.is_featured) },
+        { value: r.variant_name },
+        { value: Number(r.price), type: Number },
+        { value: r.compare_at_price ? Number(r.compare_at_price) : "", type: r.compare_at_price ? Number : String },
+        { value: r.stock, type: Number },
+        { value: String(r.track_stock) },
+        { value: r.attributes_json },
+      ]),
+    ];
+    const buffer = await writeXlsxFile(sheetRows as never).toBuffer();
+    return { format: "xlsx" as const, xlsx: buffer };
   }
 
   const csv = buildCsvWithBom(
@@ -150,6 +176,30 @@ export function parseCsvToRawRows(csvText: string): Array<Record<string, unknown
   }
 
   return parsed.data;
+}
+
+export async function parseXlsxToRawRows(buffer: Buffer): Promise<Array<Record<string, unknown>>> {
+  const rows = (await readXlsxFile(buffer)) as unknown as unknown[][];
+  if (!Array.isArray(rows) || rows.length < 2 || !Array.isArray(rows[0])) {
+    throw new AppError(422, "VALIDATION_ERROR", "El archivo Excel no contiene filas de productos.");
+  }
+
+  const headers = rows[0].map((cell) => String(cell ?? "").trim().toLowerCase());
+  const result: Array<Record<string, unknown>> = [];
+
+  for (let i = 1; i < rows.length; i++) {
+    const rowValues = rows[i];
+    if (!Array.isArray(rowValues) || rowValues.every((v) => v === null || v === "")) continue;
+    const obj: Record<string, unknown> = {};
+    for (let c = 0; c < headers.length; c++) {
+      const key = headers[c];
+      if (!key) continue;
+      obj[key] = rowValues[c] ?? "";
+    }
+    result.push(obj);
+  }
+
+  return result;
 }
 
 export async function previewBulkImport(

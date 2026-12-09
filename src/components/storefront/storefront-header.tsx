@@ -22,6 +22,7 @@ export function StorefrontHeader({
   currency,
   secondaryCurrency,
   exchangeRate,
+  categories = [],
 }: {
   slug: string;
   storeName: string;
@@ -29,12 +30,13 @@ export function StorefrontHeader({
   currency: Currency;
   secondaryCurrency?: Currency | null;
   exchangeRate?: number | string | null;
+  categories?: Array<{ id: string; name: string; slug: string }>;
 }) {
   const { items, totalItems, subtotal, updateQty, removeItem } = useCart();
   const [open, setOpen] = useState(false);
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-white/90 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 text-slate-900 backdrop-blur dark:border-slate-800 dark:bg-slate-900/90 dark:text-slate-100">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 py-3 sm:px-6">
         <Link href={`/${slug}`} className="flex items-center gap-2.5">
           {logoUrl ? (
@@ -59,7 +61,7 @@ export function StorefrontHeader({
             <Button
               variant="outline"
               size="sm"
-              className="relative flex items-center gap-2"
+              className="relative flex items-center gap-2 border-slate-300 bg-white text-slate-900 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:bg-slate-700"
               data-testid="cart-trigger"
             >
               <ShoppingBag className="h-4 w-4" />
@@ -157,6 +159,24 @@ export function StorefrontHeader({
           </DialogContent>
         </Dialog>
       </div>
+      {categories.length > 0 && (
+        <nav className="border-t border-slate-200 bg-white/70 px-4 py-1.5 sm:px-6 dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto text-xs font-medium text-slate-600 dark:text-slate-300">
+            <a href="#catalogo" className="shrink-0 font-semibold text-slate-900 hover:underline dark:text-white">
+              Todo
+            </a>
+            {categories.map((cat) => (
+              <a
+                key={`nav-${cat.id}`}
+                href={`#catalogo`}
+                className="shrink-0 hover:text-slate-900 hover:underline dark:hover:text-white"
+              >
+                {cat.name}
+              </a>
+            ))}
+          </div>
+        </nav>
+      )}
     </header>
   );
 }

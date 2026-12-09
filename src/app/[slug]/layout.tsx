@@ -58,11 +58,9 @@ export default async function StorefrontLayout({
       <div
         style={{
           ...themeStyle,
-          backgroundColor: "var(--tuna-bg)",
-          color: "var(--tuna-text)",
           fontFamily: "var(--tuna-font)",
         }}
-        className="min-h-screen"
+        className="tuna-storefront min-h-screen bg-[var(--tuna-bg)] text-[var(--tuna-text)] dark:bg-slate-950 dark:text-slate-100"
       >
         {children}
       </div>

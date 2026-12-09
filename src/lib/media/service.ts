@@ -177,6 +177,10 @@ export async function deleteTenantMediaAsset(ctx: TenantAccessContext, assetId: 
       where: { tenantId: ctx.tenant.id, primaryMediaAssetId: asset.id },
       data: { primaryMediaAssetId: null },
     });
+    await tx.category.updateMany({
+      where: { tenantId: ctx.tenant.id, mediaAssetId: asset.id },
+      data: { mediaAssetId: null, imageUrl: null },
+    });
     await tx.storeTheme.updateMany({
       where: { tenantId: ctx.tenant.id, logoAssetId: asset.id },
       data: { logoAssetId: null, logoUrl: null },

@@ -5,7 +5,7 @@ import { exportTenantProducts } from "@/lib/catalog/bulk-service";
 import { errorResponse } from "@/lib/http/errors";
 
 const exportQuerySchema = z.object({
-  format: z.enum(["csv", "json"]).default("csv"),
+  format: z.enum(["csv", "json", "xlsx"]).default("csv"),
 });
 
 export async function GET(
@@ -28,6 +28,17 @@ export async function GET(
 
     if (exported.format === "json") {
       return NextResponse.json({ rows: exported.rows }, { status: 200 });
+    }
+
+    if (exported.format === "xlsx") {
+      return new NextResponse(new Uint8Array(exported.xlsx), {
+        status: 200,
+        headers: {
+          "Content-Type":
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "Content-Disposition": `attachment; filename="productos-${ctx.tenant.slug}.xlsx"`,
+        },
+      });
     }
 
     return new NextResponse(exported.csv, {

@@ -105,26 +105,28 @@ export default function AdminBulkImportPage() {
           </p>
         </div>
 
-        <a href={`/api/admin/${slug}/products/export?format=csv`}>
+        <a href={`/api/admin/${slug}/products/export?format=xlsx`}>
           <Button variant="outline" size="sm">
             <Download className="mr-1.5 h-4 w-4" />
-            Descargar plantilla / respaldo CSV
+            Descargar plantilla Excel (.xlsx)
           </Button>
         </a>
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-base">Paso 1: Subir archivo (.csv o .json)</CardTitle>
-          <CardDescription>Máximo 5 MB y 1000 filas por lote.</CardDescription>
+          <CardTitle className="text-base">Paso 1: Subir archivo (.xlsx, .csv o .json)</CardTitle>
+          <CardDescription>
+            Compatible con Excel (.xlsx), Google Sheets (.csv) y JSON. Máximo 5 MB y 1000 filas.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <label className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-dashed border-slate-300 bg-slate-50 px-5 py-4 text-sm font-medium text-slate-700 hover:bg-slate-100">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Upload className="h-4 w-4" />}
-            <span>{loading ? "Validando archivo..." : "Seleccionar archivo CSV o JSON"}</span>
+            <span>{loading ? "Validando archivo..." : "Seleccionar archivo Excel, CSV o JSON"}</span>
             <input
               type="file"
-              accept=".csv,.json"
+              accept=".csv,.json,.xlsx"
               className="hidden"
               disabled={loading}
               onChange={handleFileUpload}

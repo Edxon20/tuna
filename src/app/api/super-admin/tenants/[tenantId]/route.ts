@@ -10,6 +10,8 @@ const patchTenantSchema = z.object({
   status: z.enum(["TRIAL", "ACTIVE", "SUSPENDED"]).optional(),
   trialEndsAt: z.string().datetime().nullable().optional(),
   storageQuotaBytes: z.coerce.number().int().min(1048576).optional(),
+  customDesignEnabled: z.boolean().optional(),
+  customDesignId: z.string().trim().max(64).nullable().optional(),
   featureFlags: z
     .array(
       z.object({
@@ -104,6 +106,28 @@ export async function PATCH(
             },
           });
         }
+      }
+
+      if (
+        parsed.customDesignEnabled !== undefined ||
+        parsed.customDesignId !== undefined
+      ) {
+        await tx.storeTheme.upsert({
+          where: { tenantId: existing.id },
+          update: {
+            ...(parsed.customDesignEnabled !== undefined
+              ? { customDesignEnabled: parsed.customDesignEnabled }
+              : {}),
+            ...(parsed.customDesignId !== undefined
+              ? { customDesignId: parsed.customDesignId }
+              : {}),
+          },
+          create: {
+            tenantId: existing.id,
+            customDesignEnabled: parsed.customDesignEnabled ?? false,
+            customDesignId: parsed.customDesignId ?? null,
+          },
+        });
       }
 
       return tx.tenant.update({
