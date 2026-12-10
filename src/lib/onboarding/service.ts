@@ -14,6 +14,7 @@ import { getCountryConfig } from "@/lib/currency/countries";
 import { prisma } from "@/lib/db/prisma";
 import { AppError } from "@/lib/http/errors";
 import { RUBRO_SEEDS } from "@/lib/onboarding/rubros";
+import { generateStoreCode } from "@/lib/tenant/store-code";
 import {
   isReservedSlug,
   normalizeWhatsappDigits,
@@ -117,7 +118,7 @@ export async function createTenantOnboarding(
   const passwordHash = !sessionUser && input.password ? await hashPassword(input.password) : null;
   const countryConfig = getCountryConfig(input.country as Country);
   const rubroSeed = RUBRO_SEEDS[input.rubro as Rubro];
-  const trialEndsAt = new Date(Date.now() + 33 * 24 * 60 * 60 * 1000);
+  const trialEndsAt = new Date(Date.now() + 20 * 24 * 60 * 60 * 1000);
 
   const created = await prisma.$transaction(async (tx) => {
     const user = sessionUser
@@ -146,6 +147,7 @@ export async function createTenantOnboarding(
     const tenant = await tx.tenant.create({
       data: {
         slug: input.slug,
+        storeCode: generateStoreCode(),
         name: input.storeName,
         country: input.country as Country,
         currency: countryConfig.currency,

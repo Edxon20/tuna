@@ -46,7 +46,7 @@ export function Proposal4DarkStudio() {
         <div className="relative mx-auto max-w-5xl text-center">
           <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-4 py-1.5 text-xs font-medium text-neutral-200">
             <Sparkles className="h-3.5 w-3.5 text-emerald-400" />
-            LATAM · Estados Unidos · Europa · 33 días gratis
+            LATAM · Estados Unidos · Europa · 20 días gratis
           </div>
           <h1 className="font-apple-display text-5xl font-bold text-white sm:text-7xl">
             El sistema operativo para
@@ -63,7 +63,7 @@ export function Proposal4DarkStudio() {
               href="/crear-tienda"
               className="inline-flex items-center gap-2 rounded-full bg-emerald-400 px-8 py-4 text-base font-bold text-black shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-300"
             >
-              Lanzar mi tienda gratis (33 días)
+              Lanzar mi tienda gratis (20 días)
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link

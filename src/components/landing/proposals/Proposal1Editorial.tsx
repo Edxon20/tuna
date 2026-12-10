@@ -4,7 +4,7 @@ import React, { useEffect, useRef } from "react";
 import Link from "next/link";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { ArrowRight, Check, MessageCircle, ShieldCheck, Store } from "lucide-react";
+import { ArrowRight, Box, Check, MessageCircle, ShieldCheck, Store } from "lucide-react";
 import {
   LiveInboxEditDemo,
   LiveMultiCurrencyDemo,
@@ -63,10 +63,17 @@ export function Proposal1Editorial() {
               TUNA
             </span>
             <span className="hidden rounded-full border border-black/15 bg-[#FACC15] px-2.5 py-0.5 text-[11px] font-bold text-[#111111] sm:inline-block">
-              33 días gratis
+              20 días gratis
             </span>
           </Link>
           <div className="flex items-center gap-3">
+            <Link
+              href="/tienda-3d"
+              className="hidden items-center gap-1.5 rounded-full border border-amber-500/50 bg-amber-400/15 px-3.5 py-1.5 text-xs font-extrabold text-amber-900 transition hover:bg-amber-400/30 sm:inline-flex dark:border-amber-400/40 dark:bg-amber-400/15 dark:text-amber-300"
+            >
+              <Box className="h-3.5 w-3.5" />
+              Demo Tienda 3D
+            </Link>
             <Link
               href="/login"
               className="text-sm font-semibold text-neutral-700 transition hover:text-black dark:text-neutral-300 dark:hover:text-white"
@@ -108,7 +115,7 @@ export function Proposal1Editorial() {
                 href="/crear-tienda"
                 className="inline-flex items-center gap-2 rounded-full bg-[#111111] px-7 py-4 text-base font-bold text-white shadow-lg transition hover:-translate-y-0.5 hover:bg-teal-700 dark:bg-teal-500 dark:text-black dark:hover:bg-teal-400"
               >
-                Crear mi tienda gratis (33 días)
+                Crear mi tienda gratis (20 días)
                 <ArrowRight className="h-4 w-4" />
               </Link>
               <Link
@@ -116,6 +123,13 @@ export function Proposal1Editorial() {
                 className="inline-flex items-center gap-2 rounded-full border border-black/20 bg-white px-6 py-4 text-sm font-bold text-[#111111] transition hover:bg-neutral-100 dark:border-white/20 dark:bg-white/10 dark:text-white dark:hover:bg-white/20"
               >
                 Ya tengo cuenta
+              </Link>
+              <Link
+                href="/tienda-3d"
+                className="inline-flex items-center gap-2 rounded-full border-2 border-amber-500 bg-amber-400/20 px-5 py-4 text-sm font-extrabold text-[#111111] transition hover:bg-amber-400/35 dark:border-amber-400 dark:bg-amber-400/15 dark:text-amber-200"
+              >
+                <Box className="h-4 w-4" />
+                Ver Demo Tienda 3D (360°)
               </Link>
             </div>
             <p className="mt-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
@@ -214,7 +228,7 @@ export function Proposal1Editorial() {
                 0% COMISIÓN POR VENTA · TUS CLIENTES SON TUYOS
               </div>
               <h2 className="font-apple-display text-3xl font-extrabold text-[#111111] sm:text-5xl">
-                Lanza tu tienda hoy. Pruébala 33 días gratis.
+                Lanza tu tienda hoy. Pruébala 20 días gratis.
               </h2>
               <div className="mt-4 flex flex-wrap gap-4 text-sm font-semibold text-[#111111]">
                 <span className="inline-flex items-center gap-1">

@@ -15,7 +15,7 @@ export function Proposal3HotmartCro() {
       {/* Top Conversion Strip */}
       <div className="bg-neutral-950 px-4 py-2.5 text-center text-xs font-semibold text-white">
         <span className="text-amber-400">NUEVO:</span> Activa tu tienda hoy con{" "}
-        <strong>33 días 100% gratis</strong> y <strong>0% comisión por venta</strong> · LATAM,
+        <strong>20 días 100% gratis</strong> y <strong>0% comisión por venta</strong> · LATAM,
         EE.UU. y Europa
       </div>
 
@@ -36,7 +36,7 @@ export function Proposal3HotmartCro() {
               href="/crear-tienda"
               className="inline-flex items-center gap-1.5 rounded-lg bg-[#FF5A36] px-5 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#e84a27]"
             >
-              Quiero mis 33 días gratis
+              Quiero mis 20 días gratis
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>
@@ -159,7 +159,7 @@ export function Proposal3HotmartCro() {
           />
           <div>
             <div className="text-xs font-bold uppercase tracking-widest text-amber-400">
-              Garantía total · 33 días gratis
+              Garantía total · 20 días gratis
             </div>
             <h2 className="font-apple-display mt-2 text-3xl font-extrabold sm:text-4xl">
               Empieza hoy mismo y publica tu tienda en menos de 2 minutos.
@@ -171,7 +171,7 @@ export function Proposal3HotmartCro() {
               href="/crear-tienda"
               className="mt-6 inline-flex items-center gap-2 rounded-xl bg-[#FF5A36] px-7 py-3.5 text-sm font-extrabold text-white transition hover:bg-[#e84a27]"
             >
-              Activar mis 33 días gratis
+              Activar mis 20 días gratis
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

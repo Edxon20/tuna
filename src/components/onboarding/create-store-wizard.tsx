@@ -288,7 +288,7 @@ export function CreateStoreWizard({
         </div>
         <CardTitle className="text-2xl">Crea tu tienda online en 2 minutos</CardTitle>
         <CardDescription>
-          Configura tu país, moneda, WhatsApp y plantilla inicial. Tendrás 33 días de prueba
+          Configura tu país, moneda, WhatsApp y plantilla inicial. Tendrás 20 días de prueba
           gratis.
         </CardDescription>
       </CardHeader>

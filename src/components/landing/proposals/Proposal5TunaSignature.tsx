@@ -46,7 +46,7 @@ export function Proposal5TunaSignature() {
                 LATAM · EE.UU. · Europa
               </span>
               <span className="rounded-full bg-amber-300 px-3 py-1 text-xs font-extrabold text-neutral-950">
-                33 días gratis · 0% comisiones
+                20 días gratis · 0% comisiones
               </span>
             </div>
 
@@ -68,7 +68,7 @@ export function Proposal5TunaSignature() {
                 href="/crear-tienda"
                 className="inline-flex items-center gap-2 rounded-full bg-[#111315] px-8 py-4 text-base font-bold text-white shadow-lg transition hover:bg-teal-700"
               >
-                Empezar mis 33 días gratis
+                Empezar mis 20 días gratis
                 <ArrowRight className="h-5 w-5" />
               </Link>
               <Link
@@ -165,7 +165,7 @@ export function Proposal5TunaSignature() {
           <div className="grid items-center gap-8 md:grid-cols-12">
             <div className="md:col-span-8">
               <div className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-amber-300">
-                <ShieldCheck className="h-4 w-4" /> Sin riesgo · 33 días gratis
+                <ShieldCheck className="h-4 w-4" /> Sin riesgo · 20 días gratis
               </div>
               <h2 className="font-apple-display mt-3 text-3xl font-extrabold sm:text-5xl">
                 Haz que tu negocio se vea de clase mundial desde hoy.

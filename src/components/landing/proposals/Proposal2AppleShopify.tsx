@@ -54,7 +54,7 @@ export function Proposal2AppleShopify() {
             href="/crear-tienda"
             className="inline-flex items-center gap-2 rounded-full bg-[#1D1D1F] px-8 py-4 text-base font-semibold text-white transition hover:bg-neutral-800"
           >
-            Crear mi tienda · 33 días gratis
+            Crear mi tienda · 20 días gratis
             <ArrowRight className="h-4 w-4" />
           </Link>
           <Link
@@ -84,7 +84,7 @@ export function Proposal2AppleShopify() {
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
                   { k: "0%", v: "Comisión por cada venta realizada" },
-                  { k: "33 días", v: "Prueba completa sin tarjeta de crédito" },
+                  { k: "20 días", v: "Prueba completa sin tarjeta de crédito" },
                   { k: "WebP", v: "Compresión automática de imágenes" },
                   { k: "5 → 3", v: "Edición de pedidos sin dañar el stock" },
                 ].map((stat) => (
@@ -170,7 +170,7 @@ export function Proposal2AppleShopify() {
       <section className="border-t border-neutral-200 bg-[#F5F5F7] py-20 text-center">
         <div className="mx-auto max-w-2xl px-6">
           <h2 className="font-apple-display text-4xl font-bold sm:text-5xl">
-            Empieza hoy con 33 días gratis.
+            Empieza hoy con 20 días gratis.
           </h2>
           <p className="font-apple-body mt-4 text-base text-[#6E6E73]">
             Inicia con Google y publica tu catálogo en menos de 2 minutos.

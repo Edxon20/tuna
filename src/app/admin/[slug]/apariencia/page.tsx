@@ -881,8 +881,17 @@ export default function AdminThemePage() {
           </DialogHeader>
           <div className="space-y-4 text-sm">
             <p className="text-slate-600 dark:text-slate-300">
-              ¿Quieres un diseño exclusivo hecho a la medida para tu tienda? Comunícate directamente con <strong>Tuno</strong> para diseñarlo. Cuando quede listo, este botón cambiará a <strong>Aplicar cambio</strong>.
+              ¿Quieres un diseño exclusivo hecho a la medida para tu tienda (por ejemplo, una vitrina con productos interactivos en 3D 360°)? Comunícate directamente con <strong>Tuno</strong> para diseñarlo. Cuando quede listo, este botón cambiará a <strong>Aplicar cambio</strong>.
             </p>
+            <a
+              href="/tienda-3d"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between rounded-xl border border-amber-400/60 bg-amber-50/80 px-4 py-3 text-xs font-bold text-amber-950 transition hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+            >
+              <span>✨ Ver ejemplo real: Bodega 3D Interactiva (360°)</span>
+              <span className="underline">Abrir demo →</span>
+            </a>
             <div className="grid gap-2 sm:grid-cols-2">
               <a
                 href={`https://wa.me/${(process.env.NEXT_PUBLIC_TUNO_WHATSAPP || "584120000000").replace(/\D/g, "")}?text=${encodeURIComponent(

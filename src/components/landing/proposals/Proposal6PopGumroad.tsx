@@ -45,7 +45,7 @@ export function Proposal6PopGumroad() {
           <div className="border-b-2 border-[#111111] bg-[#FFFDF7] px-6 py-14 lg:col-span-7 lg:border-b-0 lg:border-r-2 lg:py-20">
             <div className="mb-5 inline-flex items-center gap-1.5 rounded-full border-2 border-[#111111] bg-[#CCFBF1] px-3.5 py-1 text-xs font-extrabold">
               <Zap className="h-3.5 w-3.5" />
-              33 DÍAS GRATIS · LATAM · EE.UU. · EUROPA
+              20 DÍAS GRATIS · LATAM · EE.UU. · EUROPA
             </div>
             <h1 className="font-apple-display text-4xl font-black leading-[1.02] sm:text-6xl">
               Vender online no debería costarte un riñón ni 3 semanas.
@@ -125,7 +125,7 @@ export function Proposal6PopGumroad() {
             ¿Listo para dejar de perder ventas por chat?
           </h2>
           <p className="font-apple-body mt-4 text-base text-neutral-300">
-            Prueba TUNA 33 días gratis. Entra con Google y comparte tu catálogo hoy mismo.
+            Prueba TUNA 20 días gratis. Entra con Google y comparte tu catálogo hoy mismo.
           </p>
           <Link
             href="/crear-tienda"
