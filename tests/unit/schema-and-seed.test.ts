@@ -264,7 +264,7 @@ describe("F5 Canonical Prisma Schema & Deterministic Idempotent Seed", () => {
     expect(enumMatches).toHaveLength(14);
 
     const modelMatches = [...schema.matchAll(/^model\s+(\w+)\s+\{([\s\S]*?)^\}/gm)];
-    expect(modelMatches).toHaveLength(19);
+    expect(modelMatches).toHaveLength(20);
 
     // Never use Float for money or rates
     expect(schema).not.toMatch(/\bFloat\b/);

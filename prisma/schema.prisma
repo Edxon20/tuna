@@ -228,6 +228,7 @@ model AuditLog {
 model Tenant {
   id                    String              @id @default(uuid()) @db.Uuid
   slug                  String              @db.VarChar(48)
+  storeCode             String?             @map("store_code") @db.VarChar(20)
   name                  String              @db.VarChar(120)
   country               Country
   currency              Currency
@@ -262,6 +263,7 @@ model Tenant {
 
   @@unique([slug])
   @@unique([customDomain])
+  @@index([storeCode])
   @@index([status])
   @@index([country])
   @@map("tenants")
@@ -376,6 +378,8 @@ model Product {
   isActive            Boolean  @default(true) @map("is_active")
   isFeatured          Boolean  @default(false) @map("is_featured")
   primaryMediaAssetId String?  @map("primary_media_asset_id") @db.Uuid
+  model3dUrl          String?  @map("model_3d_url") @db.Text
+  isPremium3d         Boolean  @default(false) @map("is_premium_3d")
   createdAt           DateTime @default(now()) @map("created_at") @db.Timestamptz
   updatedAt           DateTime @updatedAt @map("updated_at") @db.Timestamptz
 
@@ -572,4 +576,18 @@ model StoreMessage {
   @@index([tenantId, createdAt(sort: Desc)])
   @@index([tenantId, isRead])
   @@map("store_messages")
+}
+
+model Premium3dCatalogItem {
+  id              String   @id @default(uuid()) @db.Uuid
+  title           String   @db.VarChar(140)
+  description     String?  @db.Text
+  modelUrl        String   @map("model_url") @db.Text
+  previewImageUrl String?  @map("preview_image_url") @db.Text
+  defaultPrice    Decimal  @default(25.00) @map("default_price") @db.Decimal(12, 2)
+  isBuiltIn       Boolean  @default(false) @map("is_built_in")
+  createdAt       DateTime @default(now()) @map("created_at") @db.Timestamptz
+
+  @@index([createdAt(sort: Desc)])
+  @@map("premium_3d_catalog")
 }
