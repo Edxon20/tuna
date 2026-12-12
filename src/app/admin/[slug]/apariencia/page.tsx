@@ -2,7 +2,7 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Check, LayoutGrid, Loader2, Palette, Save, Share2, Sparkles } from "lucide-react";
+import { Check, Image as ImageIcon, LayoutGrid, Loader2, Palette, Save, Share2, Sparkles, Store, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -69,25 +69,68 @@ const TEMPLATES = [
 
 const LAYOUTS = [
   {
+    id: "COMPACT_MOBILE",
+    name: "Diseño 1 · Vitrina Marketing (Conversión)",
+    desc: "Portada promocional de alto impacto, destacados en grande, bloques de marca y llamado a la acción móvil.",
+  },
+  {
     id: "VISUAL_CATEGORIES",
-    name: "Diseño 1 · Portada Visual (Marketplace)",
+    name: "Diseño 2 · Portada Visual (Marketplace)",
     desc: "Banner principal + tarjetas visuales de categorías + catálogo en cuadrícula adaptable a móvil.",
   },
   {
     id: "HERO_TAGS",
-    name: "Diseño 2 · Listas por Categoría (Vertical)",
-    desc: "Categorías como listas grandes hacia abajo con productos en filas amplias, ideal para pedir rápido en móvil.",
-  },
-  {
-    id: "COMPACT_MOBILE",
-    name: "Diseño 3 · Vitrina Marketing (Conversión)",
-    desc: "Portada promocional de alto impacto, destacados en grande, bloques de marca y llamado a la acción móvil.",
+    name: "Diseño 3 · Boutique Editorial (Galería)",
+    desc: "Cabecera limpia y elegante enfocada en fotografía grande, filtros minimalistas y tarjetas tipo boutique.",
   },
 ] as const;
+
+const COLOR_SUGGESTIONS_BY_RUBRO: Record<
+  string,
+  Array<{ name: string; primary: string; secondary: string; accent: string }>
+> = {
+  PASTELERIA: [
+    { name: "Frambuesa & Vainilla", primary: "#9D174D", secondary: "#831843", accent: "#FBBF24" },
+    { name: "Chocolate & Caramelo", primary: "#78350F", secondary: "#451A03", accent: "#F59E0B" },
+    { name: "Lavanda & Crema", primary: "#6D28D9", secondary: "#4C1D95", accent: "#F472B6" },
+    { name: "Pistacho & Dorado", primary: "#15803D", secondary: "#166534", accent: "#FACC15" },
+  ],
+  BODEGA: [
+    { name: "Verde TUNA Clásico", primary: "#0F766E", secondary: "#115E59", accent: "#F59E0B" },
+    { name: "Azul Confianza", primary: "#1D4ED8", secondary: "#1E3A8A", accent: "#FBBF24" },
+    { name: "Terracota & Miel", primary: "#C2410C", secondary: "#9A3412", accent: "#FACC15" },
+    { name: "Grafito & Esmeralda", primary: "#1E293B", secondary: "#0F172A", accent: "#10B981" },
+  ],
+  ROPA: [
+    { name: "Noir & Carmesí", primary: "#18181B", secondary: "#27272A", accent: "#E11D48" },
+    { name: "Camel & Espresso", primary: "#78350F", secondary: "#451A03", accent: "#D97706" },
+    { name: "Índigo Editorial", primary: "#312E81", secondary: "#1E1B4B", accent: "#38BDF8" },
+    { name: "Oliva & Arena", primary: "#3F6212", secondary: "#365314", accent: "#F59E0B" },
+  ],
+  DELIVERY: [
+    { name: "Naranja Impulso", primary: "#EA580C", secondary: "#C2410C", accent: "#FACC15" },
+    { name: "Rojo Parrilla", primary: "#DC2626", secondary: "#991B1B", accent: "#FBBF24" },
+    { name: "Mostaza & Carbón", primary: "#18181B", secondary: "#09090B", accent: "#F59E0B" },
+    { name: "Verde Express", primary: "#059669", secondary: "#065F46", accent: "#FDE047" },
+  ],
+  MERCADO: [
+    { name: "Huerta Fresca", primary: "#15803D", secondary: "#166534", accent: "#F59E0B" },
+    { name: "Lima & Cítrico", primary: "#4D7C0F", secondary: "#3F6212", accent: "#FB923C" },
+    { name: "Océano & Sal", primary: "#0E7490", secondary: "#155E75", accent: "#FBBF24" },
+    { name: "Orgánico Tierra", primary: "#854D0E", secondary: "#713F12", accent: "#22C55E" },
+  ],
+  MINIMAL: [
+    { name: "Azul Studio", primary: "#0369A1", secondary: "#075985", accent: "#14B8A6" },
+    { name: "Pizarra Minimal", primary: "#0F172A", secondary: "#1E293B", accent: "#38BDF8" },
+    { name: "Salvia Suave", primary: "#0F766E", secondary: "#134E4A", accent: "#A7F3D0" },
+    { name: "Ciruela & Oro", primary: "#581C87", secondary: "#3B0764", accent: "#FBBF24" },
+  ],
+};
 
 export default function AdminThemePage() {
   const { slug } = useParams<{ slug: string }>();
   const [templatePreset, setTemplatePreset] = useState("BODEGA");
+  const [paletteRubro, setPaletteRubro] = useState("BODEGA");
   const [layoutPreset, setLayoutPreset] = useState("VISUAL_CATEGORIES");
   const [pickerOpen, setPickerOpen] = useState(false);
 
@@ -98,6 +141,11 @@ export default function AdminThemePage() {
   const [heroSubtitle, setHeroSubtitle] = useState("");
   const [heroCtaText, setHeroCtaText] = useState("Ver catálogo");
   const [contactAddress, setContactAddress] = useState("");
+  const [logoAssetId, setLogoAssetId] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [heroBannerAssetId, setHeroBannerAssetId] = useState<string | null>(null);
+  const [heroBannerUrl, setHeroBannerUrl] = useState<string | null>(null);
+  const [uploadingAsset, setUploadingAsset] = useState<"logo" | "banner" | null>(null);
 
   const [instagramHandle, setInstagramHandle] = useState("");
   const [showInstagram, setShowInstagram] = useState(false);
@@ -119,6 +167,7 @@ export default function AdminThemePage() {
       .then((d) => {
         if (d.theme) {
           setTemplatePreset(d.theme.templatePreset ?? "BODEGA");
+          setPaletteRubro(d.theme.templatePreset ?? "BODEGA");
           setLayoutPreset(d.theme.layoutPreset ?? "VISUAL_CATEGORIES");
           setPrimaryColor(d.theme.primaryColor ?? "#0F766E");
           setSecondaryColor(d.theme.secondaryColor ?? "#115E59");
@@ -127,6 +176,10 @@ export default function AdminThemePage() {
           setHeroSubtitle(d.theme.heroSubtitle ?? "");
           setHeroCtaText(d.theme.heroCtaText ?? "Ver catálogo");
           setContactAddress(d.theme.contactAddress ?? "");
+          setLogoAssetId(d.theme.logoAssetId ?? null);
+          setLogoUrl(d.theme.logoUrl ?? null);
+          setHeroBannerAssetId(d.theme.heroBannerAssetId ?? null);
+          setHeroBannerUrl(d.theme.heroBannerUrl ?? null);
           setInstagramHandle(d.theme.instagramHandle ?? "");
           setShowInstagram(Boolean(d.theme.showInstagram));
           setTiktokHandle(d.theme.tiktokHandle ?? "");
@@ -144,10 +197,77 @@ export default function AdminThemePage() {
 
   function selectTemplate(tpl: (typeof TEMPLATES)[number]) {
     setTemplatePreset(tpl.id);
+    setPaletteRubro(tpl.id);
     setPrimaryColor(tpl.primary);
     setSecondaryColor(tpl.secondary);
     setAccentColor(tpl.accent);
     setPickerOpen(false);
+  }
+
+  async function handleUploadBrandAsset(file: File, kind: "logo" | "banner") {
+    setUploadingAsset(kind);
+    setMsg(null);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const uploadRes = await fetch(`/api/admin/${slug}/media`, {
+        method: "POST",
+        body: fd,
+      });
+      const uploadData = await uploadRes.json();
+      if (!uploadRes.ok || !uploadData?.asset?.id) {
+        setMsg(uploadData?.error?.message ?? "No se pudo subir la imagen.");
+        return;
+      }
+      const asset = uploadData.asset as { id: string; thumbUrl: string; fullUrl: string };
+      const patchBody =
+        kind === "logo" ? { logoAssetId: asset.id } : { heroBannerAssetId: asset.id };
+      const saveRes = await fetch(`/api/admin/${slug}/theme`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patchBody),
+      });
+      if (saveRes.ok) {
+        if (kind === "logo") {
+          setLogoAssetId(asset.id);
+          setLogoUrl(asset.thumbUrl);
+          setMsg("Logo actualizado en tu tienda.");
+        } else {
+          setHeroBannerAssetId(asset.id);
+          setHeroBannerUrl(asset.fullUrl);
+          setMsg("Banner principal actualizado en tu tienda.");
+        }
+      } else {
+        setMsg("Se subió la imagen pero no se pudo asignar al tema.");
+      }
+    } finally {
+      setUploadingAsset(null);
+    }
+  }
+
+  async function handleRemoveBrandAsset(kind: "logo" | "banner") {
+    setUploadingAsset(kind);
+    setMsg(null);
+    try {
+      const patchBody = kind === "logo" ? { logoAssetId: null } : { heroBannerAssetId: null };
+      const res = await fetch(`/api/admin/${slug}/theme`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(patchBody),
+      });
+      if (res.ok) {
+        if (kind === "logo") {
+          setLogoAssetId(null);
+          setLogoUrl(null);
+        } else {
+          setHeroBannerAssetId(null);
+          setHeroBannerUrl(null);
+        }
+        setMsg(kind === "logo" ? "Logo eliminado." : "Banner eliminado.");
+      }
+    } finally {
+      setUploadingAsset(null);
+    }
   }
 
   async function handleSave(e: React.FormEvent) {
@@ -168,6 +288,8 @@ export default function AdminThemePage() {
           heroSubtitle: heroSubtitle || null,
           heroCtaText: heroCtaText || null,
           contactAddress: contactAddress || null,
+          logoAssetId,
+          heroBannerAssetId,
           instagramHandle: instagramHandle || null,
           showInstagram,
           tiktokHandle: tiktokHandle || null,
@@ -215,6 +337,129 @@ export default function AdminThemePage() {
 
       <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
+          <Card id="logo">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <Store className="h-4 w-4 text-teal-700" />
+                Logo y Banner de tu Tienda
+              </CardTitle>
+              <CardDescription>
+                Sube tu logo para que aparezca en el encabezado de tu tienda y en tus comprobantes.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-4 sm:grid-cols-2">
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  {logoUrl ? (
+                    <img
+                      src={logoUrl}
+                      alt="Logo de la tienda"
+                      className="h-14 w-14 rounded-xl border object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-14 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-900">
+                      <Store className="h-6 w-6" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">Logo de la tienda</p>
+                    <p className="text-xs text-slate-500">
+                      {logoUrl ? "Activo en tu tienda" : "Sube tu logo cuadrado"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-teal-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-teal-800">
+                    {uploadingAsset === "logo" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    {logoUrl ? "Cambiar logo" : "Subir logo"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingAsset !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUploadBrandAsset(file, "logo");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {logoUrl && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={uploadingAsset !== null}
+                      onClick={() => void handleRemoveBrandAsset("logo")}
+                      className="h-7 px-2 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-col justify-between gap-3 rounded-xl border border-slate-200 p-3.5 dark:border-slate-800">
+                <div className="flex items-center gap-3">
+                  {heroBannerUrl ? (
+                    <img
+                      src={heroBannerUrl}
+                      alt="Banner principal"
+                      className="h-14 w-20 rounded-xl border object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-14 w-20 items-center justify-center rounded-xl border border-dashed border-slate-300 bg-slate-50 text-slate-400 dark:border-slate-700 dark:bg-slate-900">
+                      <ImageIcon className="h-6 w-6" />
+                    </div>
+                  )}
+                  <div>
+                    <p className="text-sm font-bold text-slate-900 dark:text-white">Banner portada</p>
+                    <p className="text-xs text-slate-500">
+                      {heroBannerUrl ? "Imagen de fondo activa" : "Opcional (16:9)"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-800 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100">
+                    {uploadingAsset === "banner" ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Upload className="h-3.5 w-3.5" />
+                    )}
+                    {heroBannerUrl ? "Cambiar" : "Subir banner"}
+                    <input
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      disabled={uploadingAsset !== null}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        if (file) void handleUploadBrandAsset(file, "banner");
+                        e.target.value = "";
+                      }}
+                    />
+                  </label>
+                  {heroBannerUrl && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      disabled={uploadingAsset !== null}
+                      onClick={() => void handleRemoveBrandAsset("banner")}
+                      className="h-7 px-2 text-xs text-red-600 hover:bg-red-50 hover:text-red-700"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </Button>
+                  )}
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-base">
@@ -253,6 +498,65 @@ export default function AdminThemePage() {
                     onChange={(e) => setAccentColor(e.target.value)}
                     className="h-10 p-1"
                   />
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 dark:border-slate-800 dark:bg-slate-900/60">
+                <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-xs font-bold uppercase tracking-wide text-slate-600 dark:text-slate-300">
+                    Paletas sugeridas por negocio
+                  </p>
+                  <span className="text-[11px] text-slate-500">Toca una para aplicar</span>
+                </div>
+                <div className="mb-3 flex flex-wrap gap-1.5">
+                  {TEMPLATES.map((t) => (
+                    <button
+                      key={`pal-tab-${t.id}`}
+                      type="button"
+                      onClick={() => setPaletteRubro(t.id)}
+                      className={`rounded-full px-2.5 py-1 text-[11px] font-semibold transition ${
+                        paletteRubro === t.id
+                          ? "bg-teal-700 text-white"
+                          : "border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300"
+                      }`}
+                    >
+                      {t.id === "PASTELERIA" ? "Postres / Pastelería" : t.name.split(" / ")[0]}
+                    </button>
+                  ))}
+                </div>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                  {(COLOR_SUGGESTIONS_BY_RUBRO[paletteRubro] ?? COLOR_SUGGESTIONS_BY_RUBRO.BODEGA).map(
+                    (pal) => (
+                      <button
+                        key={pal.name}
+                        type="button"
+                        onClick={() => {
+                          setPrimaryColor(pal.primary);
+                          setSecondaryColor(pal.secondary);
+                          setAccentColor(pal.accent);
+                        }}
+                        className="flex flex-col gap-1.5 rounded-lg border border-slate-200 bg-white p-2 text-left transition hover:border-teal-600 dark:border-slate-700 dark:bg-slate-800"
+                      >
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/10"
+                            style={{ backgroundColor: pal.primary }}
+                          />
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/10"
+                            style={{ backgroundColor: pal.secondary }}
+                          />
+                          <span
+                            className="h-4 w-4 rounded-full border border-black/10"
+                            style={{ backgroundColor: pal.accent }}
+                          />
+                        </div>
+                        <span className="line-clamp-1 text-[11px] font-semibold text-slate-800 dark:text-slate-100">
+                          {pal.name}
+                        </span>
+                      </button>
+                    )
+                  )}
                 </div>
               </div>
 
@@ -396,7 +700,6 @@ export default function AdminThemePage() {
                     <span className="text-sm font-bold text-slate-900">{l.name}</span>
                     {layoutPreset === l.id && <Check className="h-4 w-4 text-teal-700" />}
                   </div>
-                  <p className="mt-1 text-xs text-slate-600">{l.desc}</p>
                 </button>
               ))}
             </CardContent>

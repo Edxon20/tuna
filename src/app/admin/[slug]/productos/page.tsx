@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface ProductRow {
   id: string;
@@ -538,7 +539,27 @@ export default function AdminProductsPage() {
       <Card>
         <CardContent className="p-0">
           {loading ? (
-            <div className="py-10 text-center text-sm text-slate-500">Cargando catálogo...</div>
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex items-center justify-between gap-4 p-4">
+                  <div className="flex items-center gap-3.5">
+                    <Skeleton className="h-12 w-12 rounded-lg" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-44" />
+                      <div className="flex gap-2">
+                        <Skeleton className="h-3 w-20" />
+                        <Skeleton className="h-3 w-16" />
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Skeleton className="h-6 w-16 rounded-full" />
+                    <Skeleton className="h-8 w-8 rounded-md" />
+                    <Skeleton className="h-8 w-8 rounded-md" />
+                  </div>
+                </div>
+              ))}
+            </div>
           ) : products.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               No hay productos todavía. Crea el primero o importa un Excel/CSV.

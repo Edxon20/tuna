@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { ArrowRight, Award, Inbox, MessageCircle, Package, TrendingUp, Users } from "lucide-react";
+import { ArrowRight, Award, CheckCircle2, Circle, Inbox, MessageCircle, Package, Sparkles, TrendingUp, Users } from "lucide-react";
 import { Prisma } from "@prisma/client";
 import { requireTenantAccess } from "@/lib/auth/guards";
 import { resolveEffectiveRateForTenant } from "@/lib/currency/bcv";
@@ -20,7 +20,7 @@ export default async function TenantDashboardPage({
     allowSuspendedRead: true,
   });
 
-  const [pendingOrders, confirmedOrders, productsCount, customersCount, exchangeRate] =
+  const [pendingOrders, confirmedOrders, productsCount, categoriesCount, customersCount, theme, exchangeRate] =
     await Promise.all([
       prisma.order.count({
         where: { tenantId: ctx.tenant.id, status: "PENDING_CONFIRMATION" },
@@ -35,7 +35,12 @@ export default async function TenantDashboardPage({
         },
       }),
       prisma.product.count({ where: { tenantId: ctx.tenant.id, isActive: true } }),
+      prisma.category.count({ where: { tenantId: ctx.tenant.id, isActive: true } }),
       prisma.customer.count({ where: { tenantId: ctx.tenant.id } }),
+      prisma.storeTheme.findUnique({
+        where: { tenantId: ctx.tenant.id },
+        select: { logoUrl: true, heroTitle: true },
+      }),
       resolveEffectiveRateForTenant(ctx.tenant),
     ]);
 
@@ -103,6 +108,43 @@ export default async function TenantDashboardPage({
   const usedMiB = (Number(ctx.tenant.storageUsedBytes) / (1024 * 1024)).toFixed(2);
   const quotaMiB = (Number(ctx.tenant.storageQuotaBytes) / (1024 * 1024)).toFixed(0);
 
+  const setupSteps = [
+    {
+      id: "logo",
+      done: Boolean(theme?.logoUrl),
+      title: "Sube el logo de tu tienda",
+      desc: "Aparecerá en la cabecera de tu tienda y en tus recibos.",
+      href: `/admin/${slug}/apariencia#logo`,
+      cta: "Subir logo",
+    },
+    {
+      id: "theme",
+      done: Boolean(theme?.heroTitle),
+      title: "Personaliza diseño, colores y redes",
+      desc: "Elige entre los 3 diseños, tu paleta y activa tus redes.",
+      href: `/admin/${slug}/apariencia`,
+      cta: "Ir a Apariencia",
+    },
+    {
+      id: "categories",
+      done: categoriesCount > 0,
+      title: "Crea tus categorías",
+      desc: "Organiza tus productos y agrégales una foto.",
+      href: `/admin/${slug}/categorias`,
+      cta: "Crear categorías",
+    },
+    {
+      id: "products",
+      done: productsCount > 0,
+      title: "Agrega tus primeros productos",
+      desc: "Publica tu catálogo o importa desde Excel / CSV.",
+      href: `/admin/${slug}/productos`,
+      cta: "Agregar productos",
+    },
+  ];
+  const completedSetupCount = setupSteps.filter((s) => s.done).length;
+  const showInitialSetup = completedSetupCount < setupSteps.length;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
@@ -120,6 +162,60 @@ export default async function TenantDashboardPage({
           </Button>
         </Link>
       </div>
+
+      {showInitialSetup && (
+        <Card className="border-teal-600/40 bg-teal-50/40 dark:border-teal-700/50 dark:bg-teal-950/20">
+          <CardHeader className="pb-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <CardTitle className="flex items-center gap-2 text-lg">
+                  <Sparkles className="h-5 w-5 text-teal-700" />
+                  Configuración inicial de tu tienda
+                </CardTitle>
+                <CardDescription>
+                  Completa estos pasos para dejar tu tienda lista para recibir pedidos.
+                </CardDescription>
+              </div>
+              <span className="rounded-full bg-teal-700 px-3 py-1 text-xs font-bold text-white">
+                {completedSetupCount} de {setupSteps.length} listos
+              </span>
+            </div>
+          </CardHeader>
+          <CardContent className="grid gap-3 sm:grid-cols-2">
+            {setupSteps.map((step) => (
+              <div
+                key={step.id}
+                className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 dark:border-slate-800 dark:bg-slate-900"
+              >
+                <div className="flex items-start gap-2.5">
+                  {step.done ? (
+                    <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+                  ) : (
+                    <Circle className="mt-0.5 h-5 w-5 shrink-0 text-slate-300 dark:text-slate-600" />
+                  )}
+                  <div>
+                    <p
+                      className={`text-sm font-bold ${
+                        step.done ? "text-slate-500 line-through" : "text-slate-900 dark:text-white"
+                      }`}
+                    >
+                      {step.title}
+                    </p>
+                    <p className="text-xs text-slate-500">{step.desc}</p>
+                  </div>
+                </div>
+                {!step.done && (
+                  <Link href={step.href} className="shrink-0">
+                    <Button size="sm" variant="outline" className="text-xs">
+                      {step.cta}
+                    </Button>
+                  </Link>
+                )}
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card>

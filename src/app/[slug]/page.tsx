@@ -1,7 +1,6 @@
 import React from "react";
 import { StorefrontCatalog } from "@/components/storefront/storefront-catalog";
 import { StorefrontHeader } from "@/components/storefront/storefront-header";
-import { StorefrontMessages } from "@/components/storefront/storefront-messages";
 import { StorefrontSocialBar } from "@/components/storefront/storefront-social-bar";
 import { getStorefrontCatalog } from "@/lib/storefront/service";
 
@@ -28,30 +27,30 @@ export default async function StorefrontPage({
       />
 
       {layoutPreset === "HERO_TAGS" ? (
-        <section
-          className="border-b px-4 py-6 text-white sm:px-6"
-          style={{
-            background: `linear-gradient(135deg, var(--tuna-primary), var(--tuna-secondary))`,
-          }}
-        >
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3">
-            <div>
-              <h1 className="text-2xl font-extrabold tracking-tight sm:text-3xl">
-                {data.theme?.heroTitle || data.tenant.name}
-              </h1>
-              <p className="mt-1 text-xs text-white/90 sm:text-sm">
-                {data.theme?.heroSubtitle || "Explora cada categoría en lista y pide al instante."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-2">
+        <section className="border-b border-slate-200 bg-slate-50/70 px-4 py-10 text-center sm:px-6 sm:py-14 dark:border-slate-800 dark:bg-slate-900/60">
+          <div className="mx-auto max-w-3xl">
+            <p
+              className="text-xs font-bold uppercase tracking-[0.2em]"
+              style={{ color: "var(--tuna-primary)" }}
+            >
+              Boutique · {data.tenant.name}
+            </p>
+            <h1 className="mt-2 text-3xl font-black tracking-tight text-slate-900 sm:text-5xl dark:text-white">
+              {data.theme?.heroTitle || data.tenant.name}
+            </h1>
+            <p className="mx-auto mt-3 max-w-xl text-sm text-slate-600 sm:text-base dark:text-slate-300">
+              {data.theme?.heroSubtitle ||
+                "Selección curada de productos con fotografía en primer plano y pedido directo."}
+            </p>
+            <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
               {data.tenant.country === "VE" && data.exchangeRate && (
-                <span className="rounded-full bg-white/15 px-3 py-1 text-xs font-medium backdrop-blur">
+                <span className="rounded-full border border-slate-300 bg-white px-3.5 py-1 text-xs font-medium text-slate-700 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200">
                   {data.tenant.useManualExchangeRate ? "Tasa tienda" : "Tasa BCV"}: 1 USD = Bs.{" "}
                   {Number(data.exchangeRate.rate).toFixed(2)}
                 </span>
               )}
               <StorefrontSocialBar
-                variant="hero"
+                variant="footer"
                 instagramHandle={data.theme?.instagramHandle}
                 showInstagram={data.theme?.showInstagram}
                 tiktokHandle={data.theme?.tiktokHandle}
@@ -95,12 +94,6 @@ export default async function StorefrontPage({
                   style={{ backgroundColor: "var(--tuna-accent)", color: "#0F172A" }}
                 >
                   {data.theme?.heroCtaText || "Ver catálogo"}
-                </a>
-                <a
-                  href="#mensajes"
-                  className="inline-flex items-center rounded-full border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur transition hover:bg-white/20"
-                >
-                  Enviar mensaje
                 </a>
               </div>
               <div className="mt-5 flex justify-start">
@@ -207,8 +200,6 @@ export default async function StorefrontPage({
           products={data.products}
         />
       </main>
-
-      <StorefrontMessages slug={data.tenant.slug} storeName={data.tenant.name} />
 
       <footer className="border-t border-slate-200 bg-white/80 py-8 text-center text-xs text-slate-500 dark:border-slate-800 dark:bg-slate-900/80 dark:text-slate-400">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4">

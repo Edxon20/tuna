@@ -44,7 +44,6 @@ export function AdminShell({
   const navItems = [
     { href: `/admin/${slug}`, label: "Resumen", icon: LayoutDashboard, exact: true },
     { href: `/admin/${slug}/buzon`, label: "Buzón de Pedidos", icon: Inbox },
-    { href: `/admin/${slug}/mensajes`, label: "Mensajes", icon: MessageSquare },
     { href: `/admin/${slug}/productos`, label: "Productos", icon: Package },
     { href: `/admin/${slug}/productos/importar`, label: "Importar CSV/JSON", icon: Upload },
     { href: `/admin/${slug}/categorias`, label: "Categorías", icon: FolderTree },
@@ -53,6 +52,7 @@ export function AdminShell({
     { href: `/admin/${slug}/medios`, label: "Medios WebP", icon: ImageIcon },
     { href: `/admin/${slug}/reportes`, label: "Reportes", icon: BarChart3 },
     { href: `/admin/${slug}/configuracion`, label: "Configuración", icon: Settings },
+    { href: `/admin/${slug}/mensajes`, label: "Mensajes", icon: MessageSquare },
   ];
 
   async function handleSignOut() {

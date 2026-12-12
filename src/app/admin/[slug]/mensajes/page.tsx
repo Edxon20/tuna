@@ -86,9 +86,9 @@ export default function AdminMessagesPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Mensajes de Clientes</h1>
+          <h1 className="text-2xl font-bold text-slate-900">Mensajes del Sistema</h1>
           <p className="text-sm text-slate-600">
-            Consultas y mensajes enviados desde la sección de contacto de tu tienda.
+            Alertas, avisos y comunicados enviados por el Super Admin de TUNA.
           </p>
         </div>
         <Badge variant="secondary" className="text-xs">
@@ -106,9 +106,9 @@ export default function AdminMessagesPage() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
             <MessageSquare className="h-8 w-8 text-slate-400" />
-            <p className="text-sm font-medium text-slate-700">Aún no tienes mensajes</p>
+            <p className="text-sm font-medium text-slate-700">Aún no tienes mensajes del sistema</p>
             <p className="text-xs text-slate-500">
-              Cuando un visitante escriba en la sección de Mensajes de tu tienda, aparecerá aquí.
+              Cuando el Super Admin de TUNA envíe un aviso o alerta para tu tienda, aparecerá aquí.
             </p>
           </CardContent>
         </Card>

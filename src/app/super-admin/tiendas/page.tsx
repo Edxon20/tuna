@@ -2,12 +2,14 @@
 
 import React, { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Loader2, Plus, UserCheck } from "lucide-react";
+import { Loader2, MessageSquare, Plus, Send, UserCheck } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { slugify } from "@/lib/validation/slug";
 
 interface TenantItem {
@@ -44,6 +46,37 @@ export default function SuperAdminTenantsPage() {
   const [rubro, setRubro] = useState("TIENDA_GENERAL");
   const [status, setNewStatus] = useState<"ACTIVE" | "TRIAL">("ACTIVE");
   const [creating, setCreating] = useState(false);
+  const [msgTarget, setMsgTarget] = useState<{ id: string; name: string } | null>(null);
+  const [msgText, setMsgText] = useState("");
+  const [sendingMsg, setSendingMsg] = useState(false);
+  const [msgFeedback, setMsgFeedback] = useState<string | null>(null);
+
+  async function handleSendAlert(e: React.FormEvent) {
+    e.preventDefault();
+    if (!msgTarget || !msgText.trim()) return;
+    setSendingMsg(true);
+    setMsgFeedback(null);
+    try {
+      const res = await fetch("/api/super-admin/messages", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          tenantId: msgTarget.id,
+          message: msgText,
+        }),
+      });
+      if (res.ok) {
+        setMsgText("");
+        setMsgFeedback("Mensaje enviado al panel de la tienda.");
+        setTimeout(() => {
+          setMsgTarget(null);
+          setMsgFeedback(null);
+        }, 1200);
+      }
+    } finally {
+      setSendingMsg(false);
+    }
+  }
   const [createError, setCreateError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -149,13 +182,25 @@ export default function SuperAdminTenantsPage() {
             Activa, suspende, configura módulos por tienda o entra en soporte auditado.
           </p>
         </div>
-        <Button
-          onClick={() => setShowNew((v) => !v)}
-          className="bg-teal-700 hover:bg-teal-800"
-        >
-          <Plus className="mr-1.5 h-4 w-4" />
-          Crear tienda y cuenta
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            onClick={() => {
+              setMsgTarget({ id: "ALL", name: "Todas las tiendas" });
+              setMsgFeedback(null);
+            }}
+          >
+            <MessageSquare className="mr-1.5 h-4 w-4" />
+            Aviso global
+          </Button>
+          <Button
+            onClick={() => setShowNew((v) => !v)}
+            className="bg-teal-700 text-white hover:bg-teal-800"
+          >
+            <Plus className="mr-1.5 h-4 w-4" />
+            Crear tienda y cuenta
+          </Button>
+        </div>
       </div>
 
       {showNew && (
@@ -334,6 +379,17 @@ export default function SuperAdminTenantsPage() {
                   </Button>
                   <Button
                     size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      setMsgTarget({ id: t.id, name: t.name });
+                      setMsgFeedback(null);
+                    }}
+                  >
+                    <MessageSquare className="mr-1.5 h-4 w-4" />
+                    Mensaje
+                  </Button>
+                  <Button
+                    size="sm"
                     className="bg-slate-900 text-white hover:bg-slate-800 dark:bg-teal-600 dark:hover:bg-teal-500"
                     onClick={() => handleImpersonate(t.id)}
                   >
@@ -364,6 +420,39 @@ export default function SuperAdminTenantsPage() {
           </Card>
         ))}
       </div>
+
+      <Dialog open={Boolean(msgTarget)} onOpenChange={(o) => !o && setMsgTarget(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Enviar mensaje a {msgTarget?.name}</DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleSendAlert} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>Mensaje o alerta del sistema</Label>
+              <Textarea
+                required
+                rows={4}
+                placeholder="Ej. Hemos actualizado la plataforma o tu tienda requiere revisar..."
+                value={msgText}
+                onChange={(e) => setMsgText(e.target.value)}
+              />
+            </div>
+            {msgFeedback && <p className="text-sm font-medium text-teal-700">{msgFeedback}</p>}
+            <Button
+              type="submit"
+              disabled={sendingMsg}
+              className="w-full bg-teal-700 text-white hover:bg-teal-800"
+            >
+              {sendingMsg ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="mr-2 h-4 w-4" />
+              )}
+              Enviar mensaje
+            </Button>
+          </form>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
