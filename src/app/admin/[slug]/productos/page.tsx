@@ -17,6 +17,8 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
+import { TunoToast } from "@/components/ui/tuno-toast";
 
 interface ProductRow {
   id: string;
@@ -82,13 +84,19 @@ export default function AdminProductsPage() {
   const [categoryId, setCategoryId] = useState("");
   const [sku, setSku] = useState("");
   const [skuTouched, setSkuTouched] = useState(false);
+  const [showCodeHelp, setShowCodeHelp] = useState(false);
+  const [showEditCodeHelp, setShowEditCodeHelp] = useState(false);
   const [variantName, setVariantName] = useState("Estándar");
   const [price, setPrice] = useState("");
   const [stock, setStock] = useState("10");
   const [trackStock, setTrackStock] = useState(true);
+  const [extraVariants, setExtraVariants] = useState<
+    Array<{ sku: string; name: string; price: string; stock: string }>
+  >([]);
   const [isFeatured, setIsFeatured] = useState(false);
   const [newMediaAssetId, setNewMediaAssetId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [createdToastName, setCreatedToastName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   const [storeCountry, setStoreCountry] = useState<"MX" | "VE">("MX");
@@ -97,6 +105,10 @@ export default function AdminProductsPage() {
   const [priceBs, setPriceBs] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [filterCatId, setFilterCatId] = useState("all");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState<10 | 20 | 50 | 100>(10);
+  const [totalProducts, setTotalProducts] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<ProductRow | null>(null);
   const [deleting, setDeleting] = useState(false);
 
@@ -116,39 +128,58 @@ export default function AdminProductsPage() {
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
 
+  useEffect(() => {
+    let active = true;
+    Promise.all([
+      fetch(`/api/admin/${slug}/categories`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/admin/${slug}/media`).then((r) => (r.ok ? r.json() : null)),
+      fetch(`/api/admin/${slug}/settings`).then((r) => (r.ok ? r.json() : null)),
+    ])
+      .then(([cData, mData, sData]) => {
+        if (!active) return;
+        if (cData?.categories) setCategories(cData.categories);
+        if (mData?.assets) setMediaAssets(mData.assets);
+        if (sData?.settings) {
+          setStoreCountry(sData.settings.country ?? "MX");
+          setIsManualRate(Boolean(sData.settings.useManualExchangeRate));
+          const r = Number(sData.effectiveExchangeRate?.rate ?? 0);
+          setVeRate(Number.isFinite(r) && r > 0 ? r : null);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [slug]);
+
   const load = useCallback(async () => {
     setLoading(true);
     try {
-      const [pRes, cRes, mRes, sRes] = await Promise.all([
-        fetch(`/api/admin/${slug}/products?limit=100`),
-        fetch(`/api/admin/${slug}/categories`),
-        fetch(`/api/admin/${slug}/media`),
-        fetch(`/api/admin/${slug}/settings`),
-      ]);
+      const params = new URLSearchParams({
+        page: String(page),
+        limit: String(pageSize),
+      });
+      if (filterCatId !== "all") params.set("categoryId", filterCatId);
+      if (searchQuery.trim()) params.set("q", searchQuery.trim());
+
+      const pRes = await fetch(`/api/admin/${slug}/products?${params.toString()}`);
       const pData = await pRes.json();
-      const cData = await cRes.json();
-      const mData = await mRes.json();
-      const sData = await sRes.json();
-      if (pRes.ok) setProducts(pData.products ?? []);
-      if (cRes.ok) setCategories(cData.categories ?? []);
-      if (mRes.ok) setMediaAssets(mData.assets ?? []);
-      if (sRes.ok && sData?.settings) {
-        setStoreCountry(sData.settings.country ?? "MX");
-        setIsManualRate(Boolean(sData.settings.useManualExchangeRate));
-        const r = Number(sData.effectiveExchangeRate?.rate ?? 0);
-        setVeRate(Number.isFinite(r) && r > 0 ? r : null);
+      if (pRes.ok) {
+        setProducts(pData.products ?? []);
+        setTotalProducts(pData.pagination?.total ?? 0);
+        setTotalPages(Math.max(1, pData.pagination?.totalPages ?? 1));
       }
     } finally {
       setLoading(false);
     }
-  }, [slug]);
+  }, [slug, page, pageSize, filterCatId, searchQuery]);
 
   useEffect(() => {
     const id = setTimeout(() => {
       void load();
-    }, 0);
+    }, searchQuery ? 250 : 0);
     return () => clearTimeout(id);
-  }, [load]);
+  }, [load, searchQuery]);
 
   async function handleCreate(e: React.FormEvent) {
     e.preventDefault();
@@ -175,6 +206,17 @@ export default function AdminProductsPage() {
               attributes: {},
               isActive: true,
             },
+            ...extraVariants
+              .filter((ev) => ev.sku.trim() && ev.price !== "")
+              .map((ev) => ({
+                sku: ev.sku.trim(),
+                name: ev.name.trim() || "Variante",
+                price: Number(ev.price),
+                stock: Number(ev.stock || 0),
+                trackStock,
+                attributes: {},
+                isActive: true,
+              })),
           ],
         }),
       });
@@ -182,6 +224,9 @@ export default function AdminProductsPage() {
       if (!res.ok) {
         setError(data?.error?.message ?? "No se pudo crear el producto.");
       } else {
+        const createdName = name.trim();
+        setCreatedToastName(createdName);
+        setTimeout(() => setCreatedToastName((curr) => (curr === createdName ? null : curr)), 2600);
         setName("");
         setDescription("");
         setSku("");
@@ -190,6 +235,7 @@ export default function AdminProductsPage() {
         setPriceBs("");
         setIsFeatured(false);
         setTrackStock(true);
+        setExtraVariants([]);
         setNewMediaAssetId(null);
         setShowNew(false);
         await load();
@@ -314,7 +360,7 @@ export default function AdminProductsPage() {
         <div>
           <h1 className="text-2xl font-bold text-slate-900">Catálogo de Productos</h1>
           <p className="text-sm text-slate-600">
-            Administra productos, imágenes, variantes por SKU y exporta o importa masivamente.
+            Administra productos, imágenes, tamaños por código y exporta o importa masivamente.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -391,7 +437,22 @@ export default function AdminProductsPage() {
                 </select>
               </div>
               <div className="space-y-1.5">
-                <Label>SKU (autogenerado, editable)</Label>
+                <Label className="flex items-center gap-1.5">
+                  <span>Código (autogenerado, editable)</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowCodeHelp((v) => !v)}
+                    aria-label="¿Qué es el código?"
+                    className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-700 hover:bg-teal-700 hover:text-white dark:bg-slate-700 dark:text-slate-200"
+                  >
+                    ?
+                  </button>
+                </Label>
+                {showCodeHelp && (
+                  <p className="rounded-lg border border-teal-600/20 bg-teal-50/70 px-2.5 py-1.5 text-[11px] text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200">
+                    Es el identificador único de cada producto o tamaño en tu inventario (ej. TORTA-01). Se crea solo, pero puedes editarlo si ya usas códigos propios.
+                  </p>
+                )}
                 <Input
                   required
                   value={sku}
@@ -459,6 +520,129 @@ export default function AdminProductsPage() {
                   onChange={(e) => setStock(e.target.value)}
                 />
               </div>
+
+              <div className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/70 p-3 sm:col-span-3 dark:border-slate-800 dark:bg-slate-900/50">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <p className="text-xs font-bold text-slate-800 dark:text-slate-100">
+                      ¿Este producto tiene varios tamaños o presentaciones?
+                    </p>
+                    <p className="text-[11px] text-slate-500">
+                      Agrega aquí los tamaños adicionales (ej. 1/2 kg, 1 kg, 2 kg) con su propio código y precio.
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() =>
+                      setExtraVariants((prev) => [
+                        ...prev,
+                        {
+                          sku: sku.trim() ? `${sku.trim()}-${prev.length + 2}` : "",
+                          name: "",
+                          price: "",
+                          stock: "10",
+                        },
+                      ])
+                    }
+                  >
+                    <Plus className="mr-1.5 h-3.5 w-3.5" />
+                    Agregar tamaño / variante
+                  </Button>
+                </div>
+
+                {extraVariants.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    {extraVariants.map((ev, idx) => (
+                      <div
+                        key={idx}
+                        className="grid items-end gap-2 rounded-lg border border-slate-200 bg-white p-2.5 sm:grid-cols-12 dark:border-slate-700 dark:bg-slate-800"
+                      >
+                        <div className="space-y-1 sm:col-span-4">
+                          <Label className="text-[11px]">Tamaño / Variante *</Label>
+                          <Input
+                            required
+                            placeholder="Ej. 1 kg o Mediana"
+                            value={ev.name}
+                            onChange={(e) =>
+                              setExtraVariants((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, name: e.target.value } : row
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1 sm:col-span-3">
+                          <Label
+                            className="text-[11px]"
+                            title="Código único para identificar este tamaño en tu inventario"
+                          >
+                            Código *
+                          </Label>
+                          <Input
+                            required
+                            placeholder="TORTA-A-2"
+                            value={ev.sku}
+                            onChange={(e) =>
+                              setExtraVariants((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, sku: e.target.value } : row
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1 sm:col-span-2">
+                          <Label className="text-[11px]">Precio *</Label>
+                          <Input
+                            type="number"
+                            step="0.01"
+                            required
+                            placeholder="25.00"
+                            value={ev.price}
+                            onChange={(e) =>
+                              setExtraVariants((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, price: e.target.value } : row
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="space-y-1 sm:col-span-2">
+                          <Label className="text-[11px]">Stock</Label>
+                          <Input
+                            type="number"
+                            value={ev.stock}
+                            onChange={(e) =>
+                              setExtraVariants((prev) =>
+                                prev.map((row, i) =>
+                                  i === idx ? { ...row, stock: e.target.value } : row
+                                )
+                              )
+                            }
+                          />
+                        </div>
+                        <div className="flex justify-end sm:col-span-1">
+                          <Button
+                            type="button"
+                            size="icon"
+                            variant="ghost"
+                            className="text-red-600"
+                            onClick={() =>
+                              setExtraVariants((prev) => prev.filter((_, i) => i !== idx))
+                            }
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
               <div className="flex flex-wrap items-center gap-4 sm:col-span-3">
                 <label className="flex items-center gap-2 text-xs font-medium">
                   <input
@@ -511,16 +695,22 @@ export default function AdminProductsPage() {
         <div className="relative flex-1 min-w-[220px]">
           <Search className="absolute left-3 top-2.5 h-4 w-4 text-slate-400" />
           <Input
-            placeholder="Buscar producto o SKU..."
+            placeholder="Buscar producto o código..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e) => {
+              setSearchQuery(e.target.value);
+              setPage(1);
+            }}
             className="pl-9"
           />
         </div>
         <select
-          className="rounded-md border bg-white px-3 py-2 text-sm"
+          className="rounded-md border bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
           value={filterCatId}
-          onChange={(e) => setFilterCatId(e.target.value)}
+          onChange={(e) => {
+            setFilterCatId(e.target.value);
+            setPage(1);
+          }}
         >
           <option value="all">Todas las categorías</option>
           {categories.map((c) => (
@@ -528,6 +718,20 @@ export default function AdminProductsPage() {
               {c.name}
             </option>
           ))}
+        </select>
+        <select
+          aria-label="Cantidad por página"
+          className="rounded-md border bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+          value={pageSize}
+          onChange={(e) => {
+            setPageSize(Number(e.target.value) as 10 | 20 | 50 | 100);
+            setPage(1);
+          }}
+        >
+          <option value={10}>Mostrar 10</option>
+          <option value={20}>Mostrar 20</option>
+          <option value={50}>Mostrar 50</option>
+          <option value={100}>Mostrar 100</option>
         </select>
         {storeCountry === "VE" && isManualRate && veRate && (
           <Badge variant="outline" className="border-amber-400 bg-amber-50 text-amber-800">
@@ -540,6 +744,12 @@ export default function AdminProductsPage() {
         <CardContent className="p-0">
           {loading ? (
             <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="flex items-center gap-3 bg-teal-50/40 px-4 py-3 dark:bg-teal-950/20">
+                <TunoAnimated mode="loading" size="sm" />
+                <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+                  Tuno está cargando tus productos...
+                </span>
+              </div>
               {Array.from({ length: 6 }).map((_, i) => (
                 <div key={i} className="flex items-center justify-between gap-4 p-4">
                   <div className="flex items-center gap-3.5">
@@ -566,17 +776,7 @@ export default function AdminProductsPage() {
             </div>
           ) : (
             <div className="divide-y">
-              {products
-                .filter((p) => {
-                  const matchCat = filterCatId === "all" || p.category?.id === filterCatId;
-                  const q = searchQuery.trim().toLowerCase();
-                  const matchQ =
-                    !q ||
-                    p.name.toLowerCase().includes(q) ||
-                    p.variants.some((v) => v.sku.toLowerCase().includes(q));
-                  return matchCat && matchQ;
-                })
-                .map((p) => (
+              {products.map((p) => (
                 <div
                   key={p.id}
                   className="flex flex-wrap items-center justify-between gap-4 px-5 py-3.5"
@@ -651,6 +851,70 @@ export default function AdminProductsPage() {
         </CardContent>
       </Card>
 
+      {totalProducts > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm dark:border-slate-800 dark:bg-slate-900">
+          <p className="text-xs text-slate-500">
+            Mostrando{" "}
+            <strong className="text-slate-800 dark:text-slate-200">
+              {(page - 1) * pageSize + 1}–{Math.min(page * pageSize, totalProducts)}
+            </strong>{" "}
+            de <strong className="text-slate-800 dark:text-slate-200">{totalProducts}</strong> productos
+          </p>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page <= 1 || loading}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              Anterior
+            </Button>
+            {Array.from({ length: totalPages }, (_, i) => i + 1)
+              .filter((pNum) => {
+                if (totalPages <= 7) return true;
+                return (
+                  pNum === 1 ||
+                  pNum === totalPages ||
+                  Math.abs(pNum - page) <= 1
+                );
+              })
+              .map((pNum, idx, arr) => {
+                const prev = arr[idx - 1];
+                const showGap = prev !== undefined && pNum - prev > 1;
+                return (
+                  <React.Fragment key={pNum}>
+                    {showGap && <span className="px-1 text-slate-400">…</span>}
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant={pNum === page ? "default" : "outline"}
+                      className={
+                        pNum === page
+                          ? "bg-teal-700 text-white hover:bg-teal-800"
+                          : ""
+                      }
+                      disabled={loading}
+                      onClick={() => setPage(pNum)}
+                    >
+                      {pNum}
+                    </Button>
+                  </React.Fragment>
+                );
+              })}
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={page >= totalPages || loading}
+              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            >
+              Siguiente
+            </Button>
+          </div>
+        </div>
+      )}
+
       <Dialog open={editingProduct !== null} onOpenChange={(o) => !o && setEditingProduct(null)}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
@@ -677,7 +941,22 @@ export default function AdminProductsPage() {
               </select>
             </div>
             <div className="space-y-1.5">
-              <Label>SKU</Label>
+              <Label className="flex items-center gap-1.5">
+                <span>Código</span>
+                <button
+                  type="button"
+                  onClick={() => setShowEditCodeHelp((v) => !v)}
+                  aria-label="¿Qué es el código?"
+                  className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-slate-200 text-[10px] font-bold text-slate-700 hover:bg-teal-700 hover:text-white dark:bg-slate-700 dark:text-slate-200"
+                >
+                  ?
+                </button>
+              </Label>
+              {showEditCodeHelp && (
+                <p className="rounded-lg border border-teal-600/20 bg-teal-50/70 px-2.5 py-1.5 text-[11px] text-teal-900 dark:border-teal-800 dark:bg-teal-950/40 dark:text-teal-200">
+                  Identificador único de este producto o variante en tu inventario (ej. TORTA-01).
+                </p>
+              )}
               <Input required value={editSku} onChange={(e) => setEditSku(e.target.value)} />
             </div>
             <div className="space-y-1.5">
@@ -812,6 +1091,12 @@ export default function AdminProductsPage() {
         description="Si nunca tuvo ventas se eliminará definitivamente; si ya tiene pedidos confirmados se archivará para no dañar tus reportes."
         loading={deleting}
         onConfirm={confirmDelete}
+      />
+      <TunoToast
+        visible={Boolean(createdToastName)}
+        title="¡Nuevo producto publicado!"
+        subtitle={createdToastName ?? undefined}
+        pose="celebrate"
       />
     </div>
   );

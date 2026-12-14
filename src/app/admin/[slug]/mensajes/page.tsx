@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 type StoreMessageItem = {
   id: string;
@@ -97,11 +99,26 @@ export default function AdminMessagesPage() {
       </div>
 
       {loading ? (
-        <Card>
-          <CardContent className="py-10 text-center text-sm text-slate-500">
-            Cargando mensajes...
-          </CardContent>
-        </Card>
+        <div className="space-y-3">
+          <div className="flex items-center gap-3 rounded-xl border border-teal-600/20 bg-teal-50/50 px-4 py-2.5 dark:border-teal-800/50 dark:bg-teal-950/20">
+            <TunoAnimated mode="loading" size="sm" />
+            <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+              Tuno está cargando tus mensajes...
+            </span>
+          </div>
+          {Array.from({ length: 3 }).map((_, i) => (
+            <Card key={i}>
+              <CardHeader className="space-y-2 pb-2">
+                <Skeleton className="h-5 w-44" />
+                <Skeleton className="h-3 w-56" />
+              </CardHeader>
+              <CardContent className="space-y-2">
+                <Skeleton className="h-4 w-full" />
+                <Skeleton className="h-4 w-2/3" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       ) : messages.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">

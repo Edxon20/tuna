@@ -3,7 +3,7 @@
 import React, { useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, CheckCircle2, Download, Loader2, Upload } from "lucide-react";
+import { ArrowLeft, BookOpen, CheckCircle2, Download, Loader2, Upload } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -195,6 +195,76 @@ export default function AdminBulkImportPage() {
           </CardContent>
         </Card>
       )}
+
+      <Card className="border-slate-200 dark:border-slate-800">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <BookOpen className="h-4 w-4 text-teal-700" />
+            Guía rápida: ¿Cómo preparar tu archivo Excel (.xlsx), CSV o JSON?
+          </CardTitle>
+          <CardDescription>
+            Puedes subir hasta <strong>1.000 filas</strong> (máx. 5 MB). Antes de guardar, TUNA te mostrará una vista previa para verificar que no haya errores.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5 text-sm">
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900">
+              <p className="font-bold text-slate-900 dark:text-white">1. Columnas obligatorias</p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                Deben estar siempre presentes: <code className="font-semibold">sku</code> (código único),{" "}
+                <code className="font-semibold">product_name</code> (nombre) y{" "}
+                <code className="font-semibold">price</code> (precio numérico).
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900">
+              <p className="font-bold text-slate-900 dark:text-white">2. Columnas opcionales</p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                <code>category_name</code> (si no existe se crea sola), <code>variant_name</code>,{" "}
+                <code>stock</code>, <code>description</code>, <code>is_active</code>,{" "}
+                <code>is_featured</code>, <code>compare_at_price</code>, <code>track_stock</code>.
+              </p>
+            </div>
+            <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3 dark:border-slate-800 dark:bg-slate-900">
+              <p className="font-bold text-slate-900 dark:text-white">3. Varios tamaños</p>
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-300">
+                Para un mismo producto con varios tamaños, repite el mismo{" "}
+                <code>product_name</code> (o <code>product_slug</code>) en varias filas, cambiando{" "}
+                <code>sku</code>, <code>variant_name</code> y <code>price</code>.
+              </p>
+            </div>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
+                Ejemplo CSV / Excel (fila 1 = encabezados)
+              </p>
+              <pre className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-950 p-3 text-[11px] text-slate-100 dark:border-slate-800">
+{`sku,product_name,category_name,variant_name,price,stock
+TORTA-A-1,Torta A,Tortas Clásicas,1/2 kg,15.00,10
+TORTA-A-2,Torta A,Tortas Clásicas,1 kg,25.00,8`}
+              </pre>
+            </div>
+            <div>
+              <p className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
+                Ejemplo JSON (arreglo de objetos)
+              </p>
+              <pre className="overflow-x-auto rounded-xl border border-slate-200 bg-slate-950 p-3 text-[11px] text-slate-100 dark:border-slate-800">
+{`[
+  {
+    "sku": "TORTA-A-1",
+    "product_name": "Torta A",
+    "category_name": "Tortas Clásicas",
+    "variant_name": "1/2 kg",
+    "price": 15.00,
+    "stock": 10
+  }
+]`}
+              </pre>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }

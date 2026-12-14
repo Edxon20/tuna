@@ -8,6 +8,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 interface CustomerRow {
   id: string;
@@ -35,13 +37,19 @@ export default function AdminCustomersPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<CustomerRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const params = new URLSearchParams();
-    if (q.trim()) params.set("q", q.trim());
-    const res = await fetch(`/api/admin/${slug}/customers?${params.toString()}`);
-    const data = await res.json();
-    if (res.ok) setCustomers(data.customers ?? []);
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim());
+      const res = await fetch(`/api/admin/${slug}/customers?${params.toString()}`);
+      const data = await res.json();
+      if (res.ok) setCustomers(data.customers ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, [slug, q]);
 
   useEffect(() => {
@@ -173,7 +181,25 @@ export default function AdminCustomersPage() {
 
       <Card>
         <CardContent className="divide-y p-0">
-          {customers.length === 0 ? (
+          {loading ? (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="flex items-center gap-3 bg-teal-50/40 px-4 py-3 dark:bg-teal-950/20">
+                <TunoAnimated mode="loading" size="sm" />
+                <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+                  Tuno está cargando tu agenda de clientes...
+                </span>
+              </div>
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="flex items-center justify-between px-5 py-3.5">
+                  <div className="space-y-2">
+                    <Skeleton className="h-4 w-44" />
+                    <Skeleton className="h-3 w-56" />
+                  </div>
+                  <Skeleton className="h-8 w-8 rounded-md" />
+                </div>
+              ))}
+            </div>
+          ) : customers.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               No hay clientes registrados.
             </div>

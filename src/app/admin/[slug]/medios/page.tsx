@@ -8,7 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 interface MediaAssetRow {
   id: string;
@@ -72,20 +74,26 @@ export default function AdminMediaPage() {
     label: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const [mRes, pRes] = await Promise.all([
-      fetch(`/api/admin/${slug}/media`),
-      fetch(`/api/admin/${slug}/products?limit=100`),
-    ]);
-    const mData = await mRes.json();
-    const pData = await pRes.json();
-    if (mRes.ok) {
-      setAssets(mData.assets ?? []);
-      if (mData.quota) setQuota(mData.quota);
-    }
-    if (pRes.ok) {
-      setProducts(pData.products ?? []);
+    setLoading(true);
+    try {
+      const [mRes, pRes] = await Promise.all([
+        fetch(`/api/admin/${slug}/media`),
+        fetch(`/api/admin/${slug}/products?limit=100`),
+      ]);
+      const mData = await mRes.json();
+      const pData = await pRes.json();
+      if (mRes.ok) {
+        setAssets(mData.assets ?? []);
+        if (mData.quota) setQuota(mData.quota);
+      }
+      if (pRes.ok) {
+        setProducts(pData.products ?? []);
+      }
+    } finally {
+      setLoading(false);
     }
   }, [slug]);
 
@@ -213,7 +221,28 @@ export default function AdminMediaPage() {
         </div>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+      {loading ? (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-xl border border-teal-600/20 bg-teal-50/50 px-4 py-2.5 dark:border-teal-800/50 dark:bg-teal-950/20">
+            <TunoAnimated mode="loading" size="sm" />
+            <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+              Tuno está cargando tu Vault WebP...
+            </span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <Card key={i} className="overflow-hidden">
+                <Skeleton className="aspect-square w-full rounded-none" />
+                <div className="space-y-2 p-3">
+                  <Skeleton className="h-3.5 w-32" />
+                  <Skeleton className="h-3 w-20" />
+                </div>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4">
         {assets.map((asset) => {
           const inUse = usedAssetIds.has(asset.id);
           return (
@@ -256,7 +285,8 @@ export default function AdminMediaPage() {
             </Card>
           );
         })}
-      </div>
+        </div>
+      )}
 
       <Dialog open={cleanupOpen} onOpenChange={setCleanupOpen}>
         <DialogContent className="max-w-2xl">

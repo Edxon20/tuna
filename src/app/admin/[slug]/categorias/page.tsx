@@ -9,6 +9,8 @@ import { ConfirmDeleteDialog } from "@/components/ui/confirm-delete-dialog";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 interface CategoryRow {
   id: string;
@@ -44,16 +46,22 @@ export default function AdminCategoriesPage() {
 
   const [deleteTarget, setDeleteTarget] = useState<CategoryRow | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const [cRes, mRes] = await Promise.all([
-      fetch(`/api/admin/${slug}/categories`),
-      fetch(`/api/admin/${slug}/media`),
-    ]);
-    const cData = await cRes.json();
-    const mData = await mRes.json();
-    if (cRes.ok) setCategories(cData.categories ?? []);
-    if (mRes.ok) setMediaAssets(mData.assets ?? []);
+    setLoading(true);
+    try {
+      const [cRes, mRes] = await Promise.all([
+        fetch(`/api/admin/${slug}/categories`),
+        fetch(`/api/admin/${slug}/media`),
+      ]);
+      const cData = await cRes.json();
+      const mData = await mRes.json();
+      if (cRes.ok) setCategories(cData.categories ?? []);
+      if (mRes.ok) setMediaAssets(mData.assets ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, [slug]);
 
   useEffect(() => {
@@ -215,7 +223,28 @@ export default function AdminCategoriesPage() {
 
       <Card>
         <CardContent className="divide-y p-0">
-          {categories.length === 0 ? (
+          {loading ? (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="flex items-center gap-3 bg-teal-50/40 px-4 py-3 dark:bg-teal-950/20">
+                <TunoAnimated mode="loading" size="sm" />
+                <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+                  Tuno está cargando tus categorías...
+                </span>
+              </div>
+              {Array.from({ length: 5 }).map((_, i) => (
+                <div key={i} className="flex items-center justify-between gap-3 px-5 py-3">
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="h-12 w-12 rounded-lg" />
+                    <div className="space-y-2">
+                      <Skeleton className="h-4 w-36" />
+                      <Skeleton className="h-3 w-48" />
+                    </div>
+                  </div>
+                  <Skeleton className="h-8 w-20 rounded-md" />
+                </div>
+              ))}
+            </div>
+          ) : categories.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               No hay categorías creadas.
             </div>
