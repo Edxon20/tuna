@@ -33,7 +33,7 @@ export async function GET(request: NextRequest) {
       include: {
         _count: { select: { orders: true, products: true, members: true } },
         featureFlags: { orderBy: { moduleKey: "asc" } },
-        theme: { select: { customDesignEnabled: true, customDesignId: true, templatePreset: true, layoutPreset: true } },
+        theme: { select: { customDesignEnabled: true, customDesignId: true, customDesignConfig: true, templatePreset: true, layoutPreset: true } },
         members: {
           where: { role: "OWNER" },
           include: {
@@ -49,6 +49,7 @@ export async function GET(request: NextRequest) {
       {
         tenants: tenants.map((t) => ({
           ...t,
+          storeCode: `TUNA-${t.id.slice(0, 6).toUpperCase()}`,
           storageQuotaBytes: Number(t.storageQuotaBytes),
           storageUsedBytes: Number(t.storageUsedBytes),
           manualExchangeRate: t.manualExchangeRate?.toString() ?? null,

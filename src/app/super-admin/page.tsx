@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 interface MetricsData {
   tenantsByStatus: { TRIAL: number; ACTIVE: number; SUSPENDED: number };
@@ -15,12 +17,18 @@ interface MetricsData {
 
 export default function SuperAdminMetricsPage() {
   const [data, setData] = useState<MetricsData | null>(null);
+  const [loading, setLoading] = useState(true);
   const [syncing, setSyncing] = useState(false);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/super-admin/metrics");
-    const json = await res.json();
-    if (res.ok) setData(json);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/super-admin/metrics");
+      const json = await res.json();
+      if (res.ok) setData(json);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -55,7 +63,26 @@ export default function SuperAdminMetricsPage() {
         </Button>
       </div>
 
-      {data && (
+      {loading ? (
+        <div className="space-y-4">
+          <div className="flex items-center gap-3 rounded-xl border border-teal-600/20 bg-teal-50/50 px-4 py-2.5 dark:border-teal-800/50 dark:bg-teal-950/20">
+            <TunoAnimated mode="loading" size="sm" />
+            <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+              Tuno está cargando las métricas globales...
+            </span>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {Array.from({ length: 4 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader className="space-y-2">
+                  <Skeleton className="h-4 w-32" />
+                  <Skeleton className="h-7 w-24" />
+                </CardHeader>
+              </Card>
+            ))}
+          </div>
+        </div>
+      ) : data && (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card>
             <CardHeader>

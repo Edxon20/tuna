@@ -39,9 +39,13 @@ export function formatOrderCode(orderNumber: number): string {
 
 export async function getStorefrontCatalog(
   slug: string,
-  filters: z.infer<typeof storefrontQuerySchema> = {}
+  filters: z.infer<typeof storefrontQuerySchema> = {},
+  options: { allowMaintenancePreview?: boolean } = {}
 ) {
-  const { tenant } = await resolveTenantContext(slug, { allowBlocked: false });
+  const { tenant, isOperationalBlocked } = await resolveTenantContext(slug, {
+    allowBlocked: Boolean(options.allowMaintenancePreview),
+  });
+  const isMaintenanceMode = Boolean(options.allowMaintenancePreview && isOperationalBlocked);
 
   const [theme, exchangeRate, categories, products] = await Promise.all([
     prisma.storeTheme.findUnique({ where: { tenantId: tenant.id } }),
@@ -80,6 +84,8 @@ export async function getStorefrontCatalog(
   ]);
 
   return {
+    ...(isMaintenanceMode ? {} : {}),
+    isMaintenanceMode,
     tenant: {
       id: tenant.id,
       slug: tenant.slug,
@@ -95,7 +101,7 @@ export async function getStorefrontCatalog(
     theme,
     exchangeRate,
     categories,
-    products: products.map((p) => ({
+    products: (isMaintenanceMode ? products.slice(0, 5) : products).map((p) => ({
       ...p,
       variants: p.variants.map((v) => ({
         ...v,

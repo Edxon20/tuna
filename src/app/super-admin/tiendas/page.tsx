@@ -9,11 +9,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 import { slugify } from "@/lib/validation/slug";
 
 interface TenantItem {
   id: string;
+  storeCode?: string;
   slug: string;
   name: string;
   country: string;
@@ -24,6 +27,17 @@ interface TenantItem {
   theme?: {
     customDesignEnabled: boolean;
     customDesignId: string | null;
+    customDesignConfig?: {
+      designName?: string;
+      badgeText?: string;
+      bannerMessage?: string;
+      heroTitle?: string;
+      heroSubtitle?: string;
+      primaryColor?: string;
+      secondaryColor?: string;
+      accentColor?: string;
+      customCss?: string;
+    } | null;
     templatePreset: string;
     layoutPreset: string;
   } | null;
@@ -50,6 +64,64 @@ export default function SuperAdminTenantsPage() {
   const [msgText, setMsgText] = useState("");
   const [sendingMsg, setSendingMsg] = useState(false);
   const [msgFeedback, setMsgFeedback] = useState<string | null>(null);
+  const [designTarget, setDesignTarget] = useState<TenantItem | null>(null);
+  const [designName, setDesignName] = useState("");
+  const [designBadge, setDesignBadge] = useState("Diseño Exclusivo");
+  const [designBannerMsg, setDesignBannerMsg] = useState("");
+  const [designHeroTitle, setDesignHeroTitle] = useState("");
+  const [designHeroSubtitle, setDesignHeroSubtitle] = useState("");
+  const [designPrimary, setDesignPrimary] = useState("#0F766E");
+  const [designSecondary, setDesignSecondary] = useState("#115E59");
+  const [designAccent, setDesignAccent] = useState("#F59E0B");
+  const [designCss, setDesignCss] = useState("");
+  const [savingDesign, setSavingDesign] = useState(false);
+
+  function openDesignModal(t: TenantItem) {
+    const cfg = t.theme?.customDesignConfig;
+    setDesignTarget(t);
+    setDesignName(cfg?.designName ?? t.theme?.customDesignId ?? `VIP-${t.slug.toUpperCase()}`);
+    setDesignBadge(cfg?.badgeText ?? "Diseño Exclusivo");
+    setDesignBannerMsg(cfg?.bannerMessage ?? "");
+    setDesignHeroTitle(cfg?.heroTitle ?? t.name);
+    setDesignHeroSubtitle(cfg?.heroSubtitle ?? "");
+    setDesignPrimary(cfg?.primaryColor ?? "#0F766E");
+    setDesignSecondary(cfg?.secondaryColor ?? "#115E59");
+    setDesignAccent(cfg?.accentColor ?? "#F59E0B");
+    setDesignCss(cfg?.customCss ?? "");
+  }
+
+  async function handleAssignDesign(e: React.FormEvent) {
+    e.preventDefault();
+    if (!designTarget) return;
+    setSavingDesign(true);
+    try {
+      const res = await fetch(`/api/super-admin/tenants/${designTarget.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          customDesignEnabled: true,
+          customDesignId: designName.trim() || "DISENO-VIP",
+          customDesignConfig: {
+            designName: designName.trim() || "Diseño Exclusivo",
+            badgeText: designBadge.trim() || "Diseño Exclusivo",
+            bannerMessage: designBannerMsg.trim() || undefined,
+            heroTitle: designHeroTitle.trim() || undefined,
+            heroSubtitle: designHeroSubtitle.trim() || undefined,
+            primaryColor: designPrimary,
+            secondaryColor: designSecondary,
+            accentColor: designAccent,
+            customCss: designCss.trim() || undefined,
+          },
+        }),
+      });
+      if (res.ok) {
+        setDesignTarget(null);
+        await load();
+      }
+    } finally {
+      setSavingDesign(false);
+    }
+  }
 
   async function handleSendAlert(e: React.FormEvent) {
     e.preventDefault();
@@ -78,11 +150,17 @@ export default function SuperAdminTenantsPage() {
     }
   }
   const [createError, setCreateError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   const load = useCallback(async () => {
-    const res = await fetch("/api/super-admin/tenants");
-    const data = await res.json();
-    if (res.ok) setTenants(data.tenants ?? []);
+    setLoading(true);
+    try {
+      const res = await fetch("/api/super-admin/tenants");
+      const data = await res.json();
+      if (res.ok) setTenants(data.tenants ?? []);
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
@@ -313,7 +391,39 @@ export default function SuperAdminTenantsPage() {
       )}
 
       <div className="space-y-4">
-        {tenants.map((t) => (
+        {loading ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-3 rounded-xl border border-teal-600/20 bg-teal-50/50 px-4 py-2.5 dark:border-teal-800/50 dark:bg-teal-950/20">
+              <TunoAnimated mode="loading" size="sm" />
+              <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+                Tuno está cargando las tiendas...
+              </span>
+            </div>
+            {Array.from({ length: 3 }).map((_, i) => (
+              <Card key={i}>
+                <CardHeader className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="space-y-2">
+                      <Skeleton className="h-5 w-48" />
+                      <Skeleton className="h-3.5 w-64" />
+                    </div>
+                    <div className="flex gap-2">
+                      <Skeleton className="h-8 w-20 rounded-md" />
+                      <Skeleton className="h-8 w-24 rounded-md" />
+                      <Skeleton className="h-8 w-24 rounded-md" />
+                    </div>
+                  </div>
+                </CardHeader>
+                <CardContent className="flex flex-wrap gap-2">
+                  <Skeleton className="h-6 w-24 rounded-full" />
+                  <Skeleton className="h-6 w-24 rounded-full" />
+                  <Skeleton className="h-6 w-28 rounded-full" />
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        ) : (
+        tenants.map((t) => (
           <Card key={t.id}>
             <CardHeader>
               <div className="flex flex-wrap items-center justify-between gap-3">
@@ -369,13 +479,16 @@ export default function SuperAdminTenantsPage() {
                   <Button
                     size="sm"
                     variant={t.theme?.customDesignEnabled ? "default" : "outline"}
-                    onClick={() =>
-                      toggleCustomDesign(t.id, !Boolean(t.theme?.customDesignEnabled))
+                    className={
+                      t.theme?.customDesignEnabled
+                        ? "bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"
+                        : "border-amber-400 text-amber-700 hover:bg-amber-50 dark:text-amber-300"
                     }
+                    onClick={() => openDesignModal(t)}
                   >
                     {t.theme?.customDesignEnabled
-                      ? "Diseño a Medida: ON"
-                      : "Desbloquear Diseño a Medida"}
+                      ? "Plantilla a Medida: ON"
+                      : "Asignar Plantilla a Medida"}
                   </Button>
                   <Button
                     size="sm"
@@ -418,8 +531,116 @@ export default function SuperAdminTenantsPage() {
               </div>
             </CardContent>
           </Card>
-        ))}
+        ))
+        )}
       </div>
+
+      <Dialog open={Boolean(designTarget)} onOpenChange={(o) => !o && setDesignTarget(null)}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>
+              Asignar Plantilla a la Medida · {designTarget?.name}
+            </DialogTitle>
+          </DialogHeader>
+          <form onSubmit={handleAssignDesign} className="space-y-3 text-sm">
+            <div className="rounded-lg border border-amber-300 bg-amber-50/70 px-3 py-2 text-xs text-amber-900 dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200">
+              Al asignar, la tienda recibirá un aviso automático y podrá activarla con 1 clic desde Apariencia.
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1">
+                <Label>Nombre del diseño</Label>
+                <Input value={designName} onChange={(e) => setDesignName(e.target.value)} required />
+              </div>
+              <div className="space-y-1">
+                <Label>Etiqueta superior</Label>
+                <Input value={designBadge} onChange={(e) => setDesignBadge(e.target.value)} />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>Franja de anuncio superior (opcional)</Label>
+              <Input
+                placeholder="Ej. Envío gratis hoy en toda Caracas"
+                value={designBannerMsg}
+                onChange={(e) => setDesignBannerMsg(e.target.value)}
+              />
+            </div>
+            <div className="space-y-1">
+              <Label>Título principal del diseño</Label>
+              <Input value={designHeroTitle} onChange={(e) => setDesignHeroTitle(e.target.value)} />
+            </div>
+            <div className="space-y-1">
+              <Label>Subtítulo / Mensaje</Label>
+              <Textarea
+                rows={2}
+                value={designHeroSubtitle}
+                onChange={(e) => setDesignHeroSubtitle(e.target.value)}
+              />
+            </div>
+            <div className="grid grid-cols-3 gap-3">
+              <div className="space-y-1">
+                <Label>Primario</Label>
+                <Input
+                  type="color"
+                  value={designPrimary}
+                  onChange={(e) => setDesignPrimary(e.target.value)}
+                  className="h-9 p-1"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Secundario</Label>
+                <Input
+                  type="color"
+                  value={designSecondary}
+                  onChange={(e) => setDesignSecondary(e.target.value)}
+                  className="h-9 p-1"
+                />
+              </div>
+              <div className="space-y-1">
+                <Label>Acento</Label>
+                <Input
+                  type="color"
+                  value={designAccent}
+                  onChange={(e) => setDesignAccent(e.target.value)}
+                  className="h-9 p-1"
+                />
+              </div>
+            </div>
+            <div className="space-y-1">
+              <Label>CSS personalizado (opcional)</Label>
+              <Textarea
+                rows={3}
+                placeholder=".tuna-storefront h1 { letter-spacing: -0.04em; }"
+                value={designCss}
+                onChange={(e) => setDesignCss(e.target.value)}
+                className="font-mono text-xs"
+              />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
+              {designTarget?.theme?.customDesignEnabled && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={async () => {
+                    if (!designTarget) return;
+                    await toggleCustomDesign(designTarget.id, false);
+                    setDesignTarget(null);
+                  }}
+                >
+                  Deshabilitar
+                </Button>
+              )}
+              <Button
+                type="submit"
+                disabled={savingDesign}
+                className="ml-auto bg-amber-500 font-bold text-slate-950 hover:bg-amber-400"
+              >
+                {savingDesign && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                Asignar a la tienda
+              </Button>
+            </div>
+          </form>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={Boolean(msgTarget)} onOpenChange={(o) => !o && setMsgTarget(null)}>
         <DialogContent>

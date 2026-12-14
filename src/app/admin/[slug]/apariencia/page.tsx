@@ -2,13 +2,15 @@
 
 import React, { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import { Check, Image as ImageIcon, LayoutGrid, Loader2, Palette, Save, Share2, Sparkles, Store, Trash2, Upload } from "lucide-react";
+import { Check, Crown, Image as ImageIcon, LayoutGrid, Loader2, Lock, Mail, MessageCircle, Palette, Save, Share2, Sparkles, Store, Trash2, Upload } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 const TEMPLATES = [
   {
@@ -159,13 +161,33 @@ export default function AdminThemePage() {
   const [showTwitch, setShowTwitch] = useState(false);
 
   const [saving, setSaving] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [msg, setMsg] = useState<string | null>(null);
+  const [customDesignEnabled, setCustomDesignEnabled] = useState(false);
+  const [customDesignId, setCustomDesignId] = useState<string | null>(null);
+  const [customDesignConfig, setCustomDesignConfig] = useState<{
+    designName?: string;
+    badgeText?: string;
+    bannerMessage?: string;
+    heroTitle?: string;
+    heroSubtitle?: string;
+    primaryColor?: string;
+    secondaryColor?: string;
+    accentColor?: string;
+  } | null>(null);
+  const [customModalOpen, setCustomModalOpen] = useState(false);
+  const [applyingCustom, setApplyingCustom] = useState(false);
 
   useEffect(() => {
+    let active = true;
     fetch(`/api/admin/${slug}/theme`)
       .then((r) => r.json())
       .then((d) => {
+        if (!active) return;
         if (d.theme) {
+          setCustomDesignEnabled(Boolean(d.theme.customDesignEnabled));
+          setCustomDesignId(d.theme.customDesignId ?? null);
+          setCustomDesignConfig(d.theme.customDesignConfig ?? null);
           setTemplatePreset(d.theme.templatePreset ?? "BODEGA");
           setPaletteRubro(d.theme.templatePreset ?? "BODEGA");
           setLayoutPreset(d.theme.layoutPreset ?? "VISUAL_CATEGORIES");
@@ -192,7 +214,13 @@ export default function AdminThemePage() {
           setShowTwitch(Boolean(d.theme.showTwitch));
         }
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, [slug]);
 
   function selectTemplate(tpl: (typeof TEMPLATES)[number]) {
@@ -270,6 +298,45 @@ export default function AdminThemePage() {
     }
   }
 
+  async function handleApplyCustomDesign() {
+    setApplyingCustom(true);
+    setMsg(null);
+    try {
+      const nextPrimary = customDesignConfig?.primaryColor || primaryColor;
+      const nextSecondary = customDesignConfig?.secondaryColor || secondaryColor;
+      const nextAccent = customDesignConfig?.accentColor || accentColor;
+      const nextTitle = customDesignConfig?.heroTitle || heroTitle;
+      const nextSubtitle = customDesignConfig?.heroSubtitle || heroSubtitle;
+
+      const res = await fetch(`/api/admin/${slug}/theme`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          layoutPreset: "CUSTOM_DESIGN",
+          primaryColor: nextPrimary,
+          secondaryColor: nextSecondary,
+          accentColor: nextAccent,
+          heroTitle: nextTitle || null,
+          heroSubtitle: nextSubtitle || null,
+        }),
+      });
+      if (res.ok) {
+        setLayoutPreset("CUSTOM_DESIGN");
+        setPrimaryColor(nextPrimary);
+        setSecondaryColor(nextSecondary);
+        setAccentColor(nextAccent);
+        if (nextTitle) setHeroTitle(nextTitle);
+        if (nextSubtitle) setHeroSubtitle(nextSubtitle);
+        setMsg("¡Plantilla a la medida aplicada en tu tienda!");
+      } else {
+        const errData = await res.json().catch(() => null);
+        setMsg(errData?.error?.message ?? "No se pudo aplicar la plantilla a la medida.");
+      }
+    } finally {
+      setApplyingCustom(false);
+    }
+  }
+
   async function handleSave(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
@@ -325,16 +392,97 @@ export default function AdminThemePage() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          onClick={() => setPickerOpen(true)}
-          className="bg-teal-700 text-white hover:bg-teal-800"
-        >
-          <Sparkles className="mr-1.5 h-4 w-4" />
-          Selección de Apariencia
-        </Button>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {customDesignEnabled ? (
+            <Button
+              type="button"
+              disabled={applyingCustom}
+              onClick={() => void handleApplyCustomDesign()}
+              className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 font-bold text-slate-950 shadow-md hover:from-amber-300 hover:to-amber-400"
+            >
+              {applyingCustom ? (
+                <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+              ) : (
+                <Crown className="mr-1.5 h-4 w-4" />
+              )}
+              {layoutPreset === "CUSTOM_DESIGN"
+                ? "Plantilla a la medida · Aplicar cambio"
+                : "Aplicar cambio (A la medida)"}
+            </Button>
+          ) : (
+            <Button
+              type="button"
+              onClick={() => setCustomModalOpen(true)}
+              className="bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 font-bold text-slate-950 shadow-md hover:from-amber-300 hover:to-amber-400"
+            >
+              <Lock className="mr-1.5 h-4 w-4" />
+              Plantilla a la medida
+            </Button>
+          )}
+          <Button
+            type="button"
+            onClick={() => setPickerOpen(true)}
+            className="bg-teal-700 text-white hover:bg-teal-800"
+          >
+            <Sparkles className="mr-1.5 h-4 w-4" />
+            Selección de Apariencia
+          </Button>
+        </div>
       </div>
 
+      {loading ? (
+        <div className="space-y-6">
+          <div className="flex items-center gap-3 rounded-xl border border-teal-600/20 bg-teal-50/50 px-4 py-2.5 dark:border-teal-800/50 dark:bg-teal-950/20">
+            <TunoAnimated mode="loading" size="sm" />
+            <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+              Tuno está cargando la apariencia de tu tienda...
+            </span>
+          </div>
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-7">
+              <Card>
+                <CardHeader className="space-y-2">
+                  <Skeleton className="h-5 w-48" />
+                  <Skeleton className="h-4 w-72 max-w-full" />
+                </CardHeader>
+                <CardContent className="grid gap-4 sm:grid-cols-2">
+                  <Skeleton className="h-28 w-full rounded-xl" />
+                  <Skeleton className="h-28 w-full rounded-xl" />
+                </CardContent>
+              </Card>
+              <Card>
+                <CardHeader className="space-y-2">
+                  <Skeleton className="h-5 w-40" />
+                  <Skeleton className="h-4 w-56" />
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="grid grid-cols-3 gap-4">
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                    <Skeleton className="h-10 w-full" />
+                  </div>
+                  <Skeleton className="h-24 w-full rounded-xl" />
+                  <Skeleton className="h-10 w-full" />
+                </CardContent>
+              </Card>
+            </div>
+            <div className="space-y-4 lg:col-span-5">
+              <Card>
+                <CardHeader className="space-y-2">
+                  <Skeleton className="h-5 w-52" />
+                  <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent className="space-y-3">
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                  <Skeleton className="h-12 w-full rounded-xl" />
+                </CardContent>
+              </Card>
+              <Skeleton className="h-12 w-full rounded-md" />
+            </div>
+          </div>
+        </div>
+      ) : (
       <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
         <div className="space-y-6 lg:col-span-7">
           <Card id="logo">
@@ -721,6 +869,47 @@ export default function AdminThemePage() {
           </Button>
         </div>
       </form>
+      )}
+
+      <Dialog open={customModalOpen} onOpenChange={setCustomModalOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Crown className="h-5 w-5 text-amber-500" />
+              Plantilla a la medida
+            </DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4 text-sm">
+            <p className="text-slate-600 dark:text-slate-300">
+              ¿Quieres un diseño exclusivo hecho a la medida para tu tienda? Comunícate directamente con <strong>Tuno</strong> para diseñarlo. Cuando quede listo, este botón cambiará a <strong>Aplicar cambio</strong>.
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              <a
+                href={`https://wa.me/${(process.env.NEXT_PUBLIC_TUNO_WHATSAPP || "584120000000").replace(/\D/g, "")}?text=${encodeURIComponent(
+                  `¡Hola Tuno! Quiero solicitar una Plantilla a la Medida para mi tienda "${slug}".`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center gap-2 rounded-lg bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-700"
+              >
+                <MessageCircle className="h-4 w-4" />
+                WhatsApp directo
+              </a>
+              <a
+                href={`mailto:${process.env.NEXT_PUBLIC_TUNO_EMAIL || "soporte@tuna.app"}?subject=${encodeURIComponent(
+                  `Plantilla a la Medida - ${slug}`
+                )}&body=${encodeURIComponent(
+                  `Hola Tuno,\n\nQuiero solicitar una plantilla a la medida para mi tienda "${slug}".`
+                )}`}
+                className="inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-xs font-bold text-slate-800 transition hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100"
+              >
+                <Mail className="h-4 w-4" />
+                Enviar Correo
+              </a>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={pickerOpen} onOpenChange={setPickerOpen}>
         <DialogContent className="max-w-3xl">

@@ -7,8 +7,28 @@ import { AppError, errorResponse } from "@/lib/http/errors";
 const sendSuperAdminMessageSchema = z.object({
   tenantId: z.string().uuid().or(z.literal("ALL")),
   senderName: z.string().trim().min(2).max(120).optional(),
+  senderContact: z.string().trim().min(2).max(120).optional(),
   message: z.string().trim().min(3, "Escribe el mensaje o alerta.").max(1500),
+  suspendTenant: z.boolean().optional(),
 });
+
+export async function GET() {
+  try {
+    await requireSuperAdmin();
+
+    const messages = await prisma.storeMessage.findMany({
+      include: {
+        tenant: { select: { id: true, name: true, slug: true, status: true } },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 100,
+    });
+
+    return NextResponse.json({ messages }, { status: 200 });
+  } catch (err) {
+    return errorResponse(err);
+  }
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -23,7 +43,7 @@ export async function POST(request: NextRequest) {
 
     const parsed = sendSuperAdminMessageSchema.parse(rawBody);
     const senderName = parsed.senderName || "Super Admin · TUNA";
-    const senderContact = "Alerta del Sistema";
+    const senderContact = parsed.senderContact || "Alerta del Sistema";
 
     if (parsed.tenantId === "ALL") {
       const tenants = await prisma.tenant.findMany({ select: { id: true } });
@@ -48,13 +68,22 @@ export async function POST(request: NextRequest) {
       throw new AppError(404, "NOT_FOUND", "Tienda no encontrada.");
     }
 
-    const created = await prisma.storeMessage.create({
-      data: {
-        tenantId: tenant.id,
-        senderName,
-        senderContact,
-        message: parsed.message,
-      },
+    const created = await prisma.$transaction(async (tx) => {
+      if (parsed.suspendTenant) {
+        await tx.tenant.update({
+          where: { id: tenant.id },
+          data: { status: "SUSPENDED" },
+        });
+      }
+
+      return tx.storeMessage.create({
+        data: {
+          tenantId: tenant.id,
+          senderName,
+          senderContact,
+          message: parsed.message,
+        },
+      });
     });
 
     return NextResponse.json({ message: created, sentCount: 1 }, { status: 201 });

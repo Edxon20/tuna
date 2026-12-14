@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { Card, CardContent } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 interface AuditRow {
   id: string;
@@ -14,14 +16,22 @@ interface AuditRow {
 
 export default function SuperAdminAuditPage() {
   const [logs, setLogs] = useState<AuditRow[]>([]);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
+    let active = true;
     fetch("/api/super-admin/audit-logs")
       .then((r) => r.json())
       .then((d) => {
-        if (d.logs) setLogs(d.logs);
+        if (active && d.logs) setLogs(d.logs);
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
   }, []);
 
   return (
@@ -35,7 +45,25 @@ export default function SuperAdminAuditPage() {
 
       <Card>
         <CardContent className="divide-y p-0">
-          {logs.length === 0 ? (
+          {loading ? (
+            <div className="divide-y divide-slate-200 dark:divide-slate-800">
+              <div className="flex items-center gap-3 bg-teal-50/40 px-4 py-3 dark:bg-teal-950/20">
+                <TunoAnimated mode="loading" size="sm" />
+                <span className="text-xs font-semibold text-teal-800 dark:text-teal-200">
+                  Tuno está cargando el registro de auditoría...
+                </span>
+              </div>
+              {Array.from({ length: 6 }).map((_, i) => (
+                <div key={i} className="flex items-center justify-between px-5 py-3.5">
+                  <div className="space-y-1.5">
+                    <Skeleton className="h-4 w-48" />
+                    <Skeleton className="h-3 w-28" />
+                  </div>
+                  <Skeleton className="h-3 w-40" />
+                </div>
+              ))}
+            </div>
+          ) : logs.length === 0 ? (
             <div className="py-10 text-center text-sm text-slate-500">
               No hay eventos registrados aún.
             </div>

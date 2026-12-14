@@ -40,7 +40,7 @@ const patchThemeSchema = z.object({
     .enum(["BODEGA", "PASTELERIA", "ROPA", "DELIVERY", "MERCADO", "MINIMAL"])
     .optional(),
   layoutPreset: z
-    .enum(["VISUAL_CATEGORIES", "HERO_TAGS", "COMPACT_MOBILE"])
+    .enum(["VISUAL_CATEGORIES", "HERO_TAGS", "COMPACT_MOBILE", "CUSTOM_DESIGN"])
     .optional(),
 });
 
@@ -59,7 +59,9 @@ export async function GET(
       where: { tenantId: ctx.tenant.id },
     });
 
-    return NextResponse.json({ theme }, { status: 200 });
+    const storeCode = `TUNA-${ctx.tenant.id.slice(0, 6).toUpperCase()}`;
+
+    return NextResponse.json({ theme, storeCode }, { status: 200 });
   } catch (err) {
     return errorResponse(err);
   }
@@ -84,6 +86,20 @@ export async function PATCH(
     }
 
     const parsed = patchThemeSchema.parse(rawBody);
+
+    if (parsed.layoutPreset === "CUSTOM_DESIGN") {
+      const existingTheme = await prisma.storeTheme.findUnique({
+        where: { tenantId: ctx.tenant.id },
+        select: { customDesignEnabled: true },
+      });
+      if (!existingTheme?.customDesignEnabled) {
+        throw new AppError(
+          403,
+          "FORBIDDEN",
+          "Tu plantilla a la medida aún no ha sido habilitada por TUNA."
+        );
+      }
+    }
 
     let logoUrl: string | null | undefined;
     if (parsed.logoAssetId !== undefined) {

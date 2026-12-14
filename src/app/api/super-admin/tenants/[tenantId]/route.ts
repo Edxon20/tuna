@@ -12,6 +12,20 @@ const patchTenantSchema = z.object({
   storageQuotaBytes: z.coerce.number().int().min(1048576).optional(),
   customDesignEnabled: z.boolean().optional(),
   customDesignId: z.string().trim().max(64).nullable().optional(),
+  customDesignConfig: z
+    .object({
+      designName: z.string().trim().max(80).optional(),
+      badgeText: z.string().trim().max(60).optional(),
+      bannerMessage: z.string().trim().max(180).optional(),
+      heroTitle: z.string().trim().max(140).optional(),
+      heroSubtitle: z.string().trim().max(500).optional(),
+      primaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+      secondaryColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+      accentColor: z.string().regex(/^#[0-9A-Fa-f]{6}$/).optional(),
+      customCss: z.string().max(4000).optional(),
+    })
+    .nullable()
+    .optional(),
   featureFlags: z
     .array(
       z.object({
@@ -110,7 +124,8 @@ export async function PATCH(
 
       if (
         parsed.customDesignEnabled !== undefined ||
-        parsed.customDesignId !== undefined
+        parsed.customDesignId !== undefined ||
+        parsed.customDesignConfig !== undefined
       ) {
         await tx.storeTheme.upsert({
           where: { tenantId: existing.id },
@@ -121,13 +136,35 @@ export async function PATCH(
             ...(parsed.customDesignId !== undefined
               ? { customDesignId: parsed.customDesignId }
               : {}),
+            ...(parsed.customDesignConfig !== undefined
+              ? {
+                  customDesignConfig:
+                    parsed.customDesignConfig === null
+                      ? undefined
+                      : parsed.customDesignConfig,
+                }
+              : {}),
           },
           create: {
             tenantId: existing.id,
             customDesignEnabled: parsed.customDesignEnabled ?? false,
             customDesignId: parsed.customDesignId ?? null,
+            ...(parsed.customDesignConfig ? { customDesignConfig: parsed.customDesignConfig } : {}),
           },
         });
+
+        if (parsed.customDesignEnabled && parsed.customDesignConfig) {
+          await tx.storeMessage.create({
+            data: {
+              tenantId: existing.id,
+              senderName: "Super Admin · TUNA",
+              senderContact: "Plantilla a la Medida",
+              message: `¡Tu plantilla a la medida "${
+                parsed.customDesignConfig.designName || parsed.customDesignId || "Exclusiva"
+              }" ya fue asignada! Ve a Apariencia y presiona el botón dorado "Aplicar cambio" para activarla en tu tienda.`,
+            },
+          });
+        }
       }
 
       return tx.tenant.update({
