@@ -18,7 +18,9 @@ export function PriceDisplay({
 }) {
   const primary = formatCurrency(amount, currency);
   const showSecondary =
-    currency === "USD" && secondaryCurrency === "VES" && exchangeRate != null;
+    (currency === "USD" || currency === "EUR") &&
+    secondaryCurrency === "VES" &&
+    exchangeRate != null;
 
   return (
     <div className={className}>

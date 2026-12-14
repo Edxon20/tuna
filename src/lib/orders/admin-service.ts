@@ -1,4 +1,4 @@
-import { Country, IdType, InventoryReason, OrderStatus, Prisma } from "@prisma/client";
+import { Country, Currency, IdType, InventoryReason, OrderStatus, Prisma } from "@prisma/client";
 import { z } from "zod";
 import { writeAuditLog } from "@/lib/auth/audit";
 import { TenantAccessContext } from "@/lib/auth/guards";
@@ -67,8 +67,8 @@ function serializeOrder(order: {
   guestName: string | null;
   guestPhone: string | null;
   guestNote: string | null;
-  currency: "MXN" | "USD" | "VES";
-  secondaryCurrency: "MXN" | "USD" | "VES" | null;
+  currency: Currency;
+  secondaryCurrency: Currency | null;
   exchangeRateSnapshot: Prisma.Decimal | null;
   exchangeRateSource: string | null;
   requestedSubtotal: Prisma.Decimal;

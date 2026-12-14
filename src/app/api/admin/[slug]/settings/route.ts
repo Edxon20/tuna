@@ -11,6 +11,7 @@ const patchSettingsSchema = z.object({
   name: z.string().trim().min(2).max(120).optional(),
   whatsappPhone: z.string().trim().min(8).max(24).optional(),
   whatsappMessageMode: z.enum(["FULL_SUMMARY", "CODE_ONLY"]).optional(),
+  currency: z.enum(["USD", "EUR"]).optional(),
   useManualExchangeRate: z.boolean().optional(),
   manualExchangeRate: z.coerce.number().positive().max(9999999).nullable().optional(),
 });
@@ -133,6 +134,9 @@ export async function PATCH(
         ...(normalizedPhone !== undefined ? { whatsappPhone: normalizedPhone } : {}),
         ...(parsed.whatsappMessageMode !== undefined
           ? { whatsappMessageMode: parsed.whatsappMessageMode }
+          : {}),
+        ...(parsed.currency !== undefined && ctx.tenant.country === "VE"
+          ? { currency: parsed.currency }
           : {}),
         ...(parsed.useManualExchangeRate !== undefined
           ? { useManualExchangeRate: parsed.useManualExchangeRate }

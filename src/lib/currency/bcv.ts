@@ -21,7 +21,7 @@ const isoDatetimeWithOffsetSchema = z
   );
 
 export const dolarApiBcvSchema = z.object({
-  moneda: z.literal("USD"),
+  moneda: z.enum(["USD", "EUR"]),
   fuente: z.literal("oficial"),
   promedio: z.number().finite().positive(),
   fechaActualizacion: isoDatetimeWithOffsetSchema,
@@ -31,11 +31,13 @@ export const cromStudioBcvSchema = z.object({
   fuente: z.string().min(1),
   tasas: z.object({
     USD: z.number().finite().positive(),
+    EUR: z.number().finite().positive().optional(),
   }),
   actualizado_el: isoDatetimeWithOffsetSchema,
 });
 
 export const DEFAULT_BCV_PRIMARY_URL = "https://ve.dolarapi.com/v1/dolares/oficial";
+export const DEFAULT_BCV_EUR_PRIMARY_URL = "https://ve.dolarapi.com/v1/euros/oficial";
 export const DEFAULT_BCV_FALLBACK_URL = "https://datos.cromstudio.com.ve/tasa";
 export const BCV_TIMEOUT_MS = 4000;
 export const DEFAULT_BCV_CACHE_TTL_MINUTES = 240;
@@ -48,7 +50,7 @@ export class BcvUnavailableError extends AppError {
 }
 
 export interface BcvRateResult {
-  baseCurrency: "USD";
+  baseCurrency: "USD" | "EUR";
   quoteCurrency: "VES";
   rate: string;
   rateNumber: number;
@@ -59,7 +61,7 @@ export interface BcvRateResult {
 }
 
 export interface EffectiveRateResult {
-  baseCurrency: "USD";
+  baseCurrency: "USD" | "EUR";
   quoteCurrency: "VES";
   rate: string;
   rateNumber: number;
@@ -73,7 +75,7 @@ export interface EffectiveRateResult {
 export interface BcvPrismaLike {
   exchangeRate: {
     findFirst: (args: {
-      where: { baseCurrency: "USD"; quoteCurrency: "VES" };
+      where: { baseCurrency: "USD" | "EUR"; quoteCurrency: "VES" };
       orderBy: { fetchedAt: "desc" };
     }) => Promise<{
       id: string;
@@ -86,7 +88,7 @@ export interface BcvPrismaLike {
     } | null>;
     create: (args: {
       data: {
-        baseCurrency: "USD";
+        baseCurrency: "USD" | "EUR";
         quoteCurrency: "VES";
         rate: string;
         source: ExchangeRateSource;
@@ -125,7 +127,10 @@ export interface BcvServiceDeps {
   ttlMinutes?: number;
 }
 
-function getBcvPrimaryUrl(deps?: BcvServiceDeps): string {
+function getBcvPrimaryUrl(deps?: BcvServiceDeps, baseCurrency: "USD" | "EUR" = "USD"): string {
+  if (baseCurrency === "EUR") {
+    return deps?.primaryUrl ?? process.env.BCV_EUR_PRIMARY_API_URL ?? DEFAULT_BCV_EUR_PRIMARY_URL;
+  }
   return deps?.primaryUrl ?? process.env.BCV_PRIMARY_API_URL ?? DEFAULT_BCV_PRIMARY_URL;
 }
 
@@ -146,11 +151,12 @@ function formatRateResult(
     sourceUpdatedAt: Date | null;
     fetchedAt: Date;
   },
-  isStale: boolean
+  isStale: boolean,
+  baseCurrency: "USD" | "EUR" = "USD"
 ): BcvRateResult {
   const numericRate = Number(row.rate.toString());
   return {
-    baseCurrency: "USD",
+    baseCurrency,
     quoteCurrency: "VES",
     rate: numericRate.toFixed(6),
     rateNumber: numericRate,
@@ -177,7 +183,10 @@ async function fetchJsonWithTimeout(
   return response.json();
 }
 
-export async function fetchLiveBcvRate(deps?: BcvServiceDeps): Promise<{
+export async function fetchLiveBcvRate(
+  deps?: BcvServiceDeps,
+  baseCurrency: "USD" | "EUR" = "USD"
+): Promise<{
   rate: string;
   source: Extract<ExchangeRateSource, "dolarapi_bcv" | "cromstudio_bcv">;
   sourceUpdatedAt: Date;
@@ -187,7 +196,7 @@ export async function fetchLiveBcvRate(deps?: BcvServiceDeps): Promise<{
 
   // 1. Primary: ve.dolarapi.com
   try {
-    const primaryPayload = await fetchJsonWithTimeout(getBcvPrimaryUrl(deps), fetchFn);
+    const primaryPayload = await fetchJsonWithTimeout(getBcvPrimaryUrl(deps, baseCurrency), fetchFn);
     const parsed = dolarApiBcvSchema.safeParse(primaryPayload);
     if (parsed.success) {
       return {
@@ -206,12 +215,15 @@ export async function fetchLiveBcvRate(deps?: BcvServiceDeps): Promise<{
     const fallbackPayload = await fetchJsonWithTimeout(getBcvFallbackUrl(deps), fetchFn);
     const parsed = cromStudioBcvSchema.safeParse(fallbackPayload);
     if (parsed.success) {
-      return {
-        rate: parsed.data.tasas.USD.toFixed(6),
-        source: "cromstudio_bcv",
-        sourceUpdatedAt: new Date(parsed.data.actualizado_el),
-        rawPayload: fallbackPayload as Prisma.InputJsonValue,
-      };
+      const rateVal = baseCurrency === "EUR" ? parsed.data.tasas.EUR : parsed.data.tasas.USD;
+      if (rateVal) {
+        return {
+          rate: rateVal.toFixed(6),
+          source: "cromstudio_bcv",
+          sourceUpdatedAt: new Date(parsed.data.actualizado_el),
+          rawPayload: fallbackPayload as Prisma.InputJsonValue,
+        };
+      }
     }
   } catch {
     // Both live providers failed
@@ -221,30 +233,31 @@ export async function fetchLiveBcvRate(deps?: BcvServiceDeps): Promise<{
 }
 
 export async function getOrRefreshBcvRate(
-  options: { forceRefresh?: boolean; strictLive?: boolean } = {},
+  options: { forceRefresh?: boolean; strictLive?: boolean; baseCurrency?: "USD" | "EUR" } = {},
   deps?: BcvServiceDeps
 ): Promise<BcvRateResult> {
   const db = deps?.prisma ?? (defaultPrisma as unknown as BcvPrismaLike);
   const now = (deps?.now ?? (() => new Date()))();
   const ttlMs = getBcvTtlMs(deps);
+  const baseCurrency = options.baseCurrency ?? "USD";
 
   const latest = await db.exchangeRate.findFirst({
-    where: { baseCurrency: "USD", quoteCurrency: "VES" },
+    where: { baseCurrency, quoteCurrency: "VES" },
     orderBy: { fetchedAt: "desc" },
   });
 
   if (!options.forceRefresh && latest) {
     const ageMs = now.getTime() - latest.fetchedAt.getTime();
     if (ageMs < ttlMs) {
-      return formatRateResult(latest, false);
+      return formatRateResult(latest, false, baseCurrency);
     }
   }
 
-  const live = await fetchLiveBcvRate(deps);
+  const live = await fetchLiveBcvRate(deps, baseCurrency);
   if (live) {
     const created = await db.exchangeRate.create({
       data: {
-        baseCurrency: "USD",
+        baseCurrency,
         quoteCurrency: "VES",
         rate: live.rate,
         source: live.source,
@@ -253,11 +266,11 @@ export async function getOrRefreshBcvRate(
         rawPayload: live.rawPayload,
       },
     });
-    return formatRateResult(created, false);
+    return formatRateResult(created, false, baseCurrency);
   }
 
   if (!options.strictLive && latest) {
-    return formatRateResult(latest, true);
+    return formatRateResult(latest, true, baseCurrency);
   }
 
   throw new BcvUnavailableError();
@@ -267,6 +280,7 @@ export async function resolveEffectiveRateForTenant(
   tenant: {
     id: string;
     country: Country;
+    currency?: Currency;
     useManualExchangeRate: boolean;
     manualExchangeRate: { toString(): string } | number | string | null;
     updatedAt: Date;
@@ -299,10 +313,12 @@ export async function resolveEffectiveRateForTenant(
   const manualNum =
     tenant.manualExchangeRate != null ? Number(tenant.manualExchangeRate.toString()) : 0;
 
+  const baseCurrency: "USD" | "EUR" = tenant.currency === "EUR" ? "EUR" : "USD";
+
   if (manualFlagEnabled && tenant.useManualExchangeRate && Number.isFinite(manualNum) && manualNum > 0) {
     const isoUpdated = tenant.updatedAt.toISOString();
     return {
-      baseCurrency: "USD",
+      baseCurrency,
       quoteCurrency: "VES",
       rate: manualNum.toFixed(6),
       rateNumber: manualNum,
@@ -315,7 +331,7 @@ export async function resolveEffectiveRateForTenant(
   }
 
   const bcvRate = await getOrRefreshBcvRate(
-    { forceRefresh: options.forceRefresh, strictLive: false },
+    { forceRefresh: options.forceRefresh, strictLive: false, baseCurrency },
     deps
   );
 

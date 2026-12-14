@@ -12,6 +12,7 @@ export default function AdminSettingsPage() {
   const { slug } = useParams<{ slug: string }>();
   const [name, setName] = useState("");
   const [country, setCountry] = useState<"MX" | "VE">("VE");
+  const [currency, setCurrency] = useState<"USD" | "EUR">("USD");
   const [whatsappPhone, setWhatsappPhone] = useState("");
   const [whatsappMessageMode, setWhatsappMessageMode] = useState<"FULL_SUMMARY" | "CODE_ONLY">(
     "FULL_SUMMARY"
@@ -29,6 +30,7 @@ export default function AdminSettingsPage() {
         if (d.settings) {
           setName(d.settings.name ?? "");
           setCountry(d.settings.country ?? "VE");
+          setCurrency(d.settings.currency === "EUR" ? "EUR" : "USD");
           setWhatsappPhone(d.settings.whatsappPhone ?? "");
           setWhatsappMessageMode(d.settings.whatsappMessageMode ?? "FULL_SUMMARY");
           setUseManualExchangeRate(Boolean(d.settings.useManualExchangeRate));
@@ -55,6 +57,7 @@ export default function AdminSettingsPage() {
           whatsappMessageMode,
           ...(country === "VE"
             ? {
+                currency,
                 useManualExchangeRate,
                 manualExchangeRate: manualExchangeRate ? Number(manualExchangeRate) : null,
               }
@@ -120,13 +123,27 @@ export default function AdminSettingsPage() {
             </div>
 
             {country === "VE" && (
-              <div className="space-y-3 rounded-xl border bg-slate-50 p-4">
-                <div className="text-sm font-semibold text-slate-900">
-                  Tasa de Cambio Venezuela (USD → Bs.)
+              <div className="space-y-3 rounded-xl border bg-slate-50 p-4 dark:border-slate-800 dark:bg-slate-900">
+                <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                  Tasa de Cambio Venezuela ({currency} → Bs.)
+                </div>
+                <div className="space-y-1.5">
+                  <Label>Moneda base de tus precios</Label>
+                  <select
+                    className="w-full rounded-md border bg-white px-3 py-2 text-sm dark:border-slate-700 dark:bg-slate-800"
+                    value={currency}
+                    onChange={(e) => setCurrency(e.target.value as "USD" | "EUR")}
+                  >
+                    <option value="USD">Dólar (1 USD → Bs. BCV)</option>
+                    <option value="EUR">Euro (1 EUR → Bs. BCV)</option>
+                  </select>
                 </div>
                 {activeBcvRate && (
-                  <p className="text-xs text-slate-600">
-                    Tasa efectiva actual: <strong>Bs. {Number(activeBcvRate).toFixed(2)}</strong>
+                  <p className="text-xs text-slate-600 dark:text-slate-300">
+                    Tasa efectiva actual:{" "}
+                    <strong>
+                      1 {currency} = Bs. {Number(activeBcvRate).toFixed(2)}
+                    </strong>
                   </p>
                 )}
                 <label className="flex items-center gap-2 text-sm">
@@ -139,7 +156,7 @@ export default function AdminSettingsPage() {
                 </label>
                 {useManualExchangeRate && (
                   <div className="space-y-1.5">
-                    <Label>Tasa manual (Bs. por 1 USD)</Label>
+                    <Label>Tasa manual (Bs. por 1 {currency})</Label>
                     <Input
                       type="number"
                       step="0.0001"

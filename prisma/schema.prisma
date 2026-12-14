@@ -17,6 +17,7 @@ enum Currency {
   MXN
   USD
   VES
+  EUR
 }
 
 enum Rubro {
@@ -317,6 +318,7 @@ model StoreTheme {
   layoutPreset        String        @default("VISUAL_CATEGORIES") @map("layout_preset") @db.VarChar(32)
   customDesignEnabled Boolean       @default(false) @map("custom_design_enabled")
   customDesignId      String?       @map("custom_design_id") @db.VarChar(64)
+  customDesignConfig  Json?         @map("custom_design_config")
   updatedAt           DateTime      @updatedAt @map("updated_at") @db.Timestamptz
 
   tenant          Tenant      @relation(fields: [tenantId], references: [id], onDelete: Cascade)

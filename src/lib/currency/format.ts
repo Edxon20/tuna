@@ -58,6 +58,15 @@ export function formatCurrency(amount: number | string, currency: Currency): str
     }).format(num);
   }
 
+  if (currency === "EUR") {
+    return new Intl.NumberFormat("es-ES", {
+      style: "currency",
+      currency: "EUR",
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2,
+    }).format(num);
+  }
+
   // VES -> "Bs. 22.320,08"
   const formattedVes = new Intl.NumberFormat("es-VE", {
     minimumFractionDigits: 2,
@@ -80,7 +89,7 @@ export function formatOrderAmounts(params: {
   const primaryFormatted = formatCurrency(params.amount, params.currency);
 
   if (
-    params.currency === "USD" &&
+    (params.currency === "USD" || params.currency === "EUR") &&
     params.secondaryCurrency === "VES" &&
     params.exchangeRateSnapshot != null
   ) {
