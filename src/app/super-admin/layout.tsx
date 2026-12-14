@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Activity, LayoutDashboard, MessageSquare, ShieldCheck, Store } from "lucide-react";
+import { Activity, Box, LayoutDashboard, MessageSquare, ShieldCheck, Store } from "lucide-react";
 import { requireSuperAdmin } from "@/lib/auth/guards";
 import { AppError } from "@/lib/http/errors";
 
@@ -38,6 +38,13 @@ export default async function SuperAdminLayout({
             >
               <Store className="h-4 w-4" />
               Tiendas
+            </Link>
+            <Link
+              href="/super-admin/almacen-premium"
+              className="flex items-center gap-1.5 font-semibold text-amber-300 hover:text-amber-200"
+            >
+              <Box className="h-4 w-4" />
+              Almacén 3D
             </Link>
             <Link
               href="/super-admin/mensajes"

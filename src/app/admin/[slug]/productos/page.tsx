@@ -27,6 +27,8 @@ interface ProductRow {
   description: string | null;
   isActive: boolean;
   isFeatured: boolean;
+  model3dUrl?: string | null;
+  isPremium3d?: boolean;
   primaryMediaAssetId: string | null;
   primaryMediaAsset: { id: string; fullUrl: string; thumbUrl: string } | null;
   category: { id: string; name: string } | null;
@@ -799,8 +801,13 @@ export default function AdminProductsPage() {
                       )}
                     </button>
                     <div>
-                      <div className="flex items-center gap-2 font-semibold text-slate-900">
+                      <div className="flex flex-wrap items-center gap-2 font-semibold text-slate-900">
                         {p.name}
+                        {p.isPremium3d && (
+                          <Badge className="bg-amber-400 text-[10px] font-bold text-slate-950">
+                            3D Premium
+                          </Badge>
+                        )}
                         {p.isFeatured && <Badge variant="outline">Destacado</Badge>}
                         {!p.isActive && <Badge variant="secondary">Archivado</Badge>}
                       </div>
@@ -921,6 +928,13 @@ export default function AdminProductsPage() {
             <DialogTitle>Editar producto</DialogTitle>
           </DialogHeader>
           <form onSubmit={handleSaveEdit} className="grid gap-4 sm:grid-cols-2">
+            {editingProduct?.isPremium3d && (
+              <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 text-xs text-amber-950 sm:col-span-2">
+                <strong>🔒 Modelo 3D Premium gestionado por TUNA:</strong> Puedes editar nombre,
+                categoría, descripción, código, precio, stock e imagen, pero el modelo 3D está
+                protegido y no es editable.
+              </div>
+            )}
             <div className="space-y-1.5 sm:col-span-2">
               <Label>Nombre del producto</Label>
               <Input required value={editName} onChange={(e) => setEditName(e.target.value)} />

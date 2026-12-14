@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { AdminShell } from "@/components/admin/admin-shell";
 import { requireTenantAccess } from "@/lib/auth/guards";
 import { AppError } from "@/lib/http/errors";
+import { ensureTenantStoreCode } from "@/lib/tenant/store-code";
 
 export default async function TenantAdminLayout({
   children,
@@ -26,9 +27,12 @@ export default async function TenantAdminLayout({
     redirect("/admin");
   }
 
+  const storeCode = await ensureTenantStoreCode(ctx.tenant.id, ctx.tenant.storeCode);
+
   return (
     <AdminShell
       slug={ctx.tenant.slug}
+      storeCode={storeCode}
       storeName={ctx.tenant.name}
       country={ctx.tenant.country}
       role={ctx.member.role}

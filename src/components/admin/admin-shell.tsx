@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   BarChart3,
+  Check,
+  Copy,
   ExternalLink,
   FolderTree,
   Image as ImageIcon,
@@ -27,6 +29,7 @@ import { PageTransition } from "@/components/ui/page-transition";
 
 export function AdminShell({
   slug,
+  storeCode,
   storeName,
   country,
   role,
@@ -35,6 +38,7 @@ export function AdminShell({
   children,
 }: {
   slug: string;
+  storeCode?: string | null;
   storeName: string;
   country: string;
   role: string;
@@ -45,6 +49,7 @@ export function AdminShell({
   const pathname = usePathname();
   const router = useRouter();
   const [helpOpen, setHelpOpen] = useState(false);
+  const [copiedId, setCopiedId] = useState(false);
 
   const navItems = [
     { href: `/admin/${slug}`, label: "Resumen", icon: LayoutDashboard, exact: true },
@@ -104,6 +109,30 @@ export function AdminShell({
                 <Badge variant="secondary" className="text-[10px]">
                   {role}
                 </Badge>
+                {storeCode && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      navigator.clipboard?.writeText(storeCode);
+                      setCopiedId(true);
+                      window.setTimeout(() => setCopiedId(false), 1800);
+                    }}
+                    title="Copiar ID de tu tienda para enviar a Tuno"
+                    className="inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-100 px-1.5 py-0.5 font-mono text-[10px] font-bold text-slate-700 transition hover:border-teal-600 hover:bg-teal-50 hover:text-teal-800"
+                  >
+                    {copiedId ? (
+                      <>
+                        <Check className="h-2.5 w-2.5 text-emerald-600" />
+                        Copiado
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-2.5 w-2.5" />
+                        {storeCode}
+                      </>
+                    )}
+                  </button>
+                )}
                 <Badge
                   variant={status === "SUSPENDED" ? "destructive" : "outline"}
                   className="text-[10px]"

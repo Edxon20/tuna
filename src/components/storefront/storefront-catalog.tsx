@@ -5,7 +5,11 @@ import Link from "next/link";
 import { Currency } from "@prisma/client";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
-import { LayoutGrid, Plus, Search, ShoppingCart, Sparkles } from "lucide-react";
+import { LayoutGrid, Plus, Rotate3d, Search, ShoppingCart, Sparkles } from "lucide-react";
+import {
+  CameraPreset,
+  ThreeProductViewer,
+} from "@/components/showcase-3d/three-product-viewer";
 import { useCart } from "@/components/storefront/cart-provider";
 import { PriceDisplay } from "@/components/storefront/price-display";
 import { Badge } from "@/components/ui/badge";
@@ -31,6 +35,8 @@ interface CatalogProduct {
   slug: string;
   description: string | null;
   isFeatured: boolean;
+  model3dUrl?: string | null;
+  isPremium3d?: boolean;
   category: { id: string; name: string; slug: string } | null;
   primaryMediaAsset: { id: string; fullUrl: string; thumbUrl: string } | null;
   variants: CatalogVariant[];
@@ -61,6 +67,8 @@ export function StorefrontCatalog({
   const [query, setQuery] = useState("");
   const [addedId, setAddedId] = useState<string | null>(null);
   const [addedToastName, setAddedToastName] = useState<string | null>(null);
+  const [examinedProduct, setExaminedProduct] = useState<CatalogProduct | null>(null);
+  const [cameraPreset, setCameraPreset] = useState<CameraPreset>("angle");
   const productsSectionRef = useRef<HTMLDivElement | null>(null);
   const catalogRootRef = useRef<HTMLDivElement | null>(null);
 
@@ -555,21 +563,36 @@ export function StorefrontCatalog({
             if (!firstVariant) return null;
             return (
               <Card key={product.id} data-gsap-card className={`flex flex-col overflow-hidden ${cardRadiusClass}`}>
-                <Link href={`/${slug}/producto/${product.slug}`} className="block">
-                  <div className={`${cardAspectClass} bg-slate-100`}>
-                    {product.primaryMediaAsset ? (
-                      <img
-                        src={product.primaryMediaAsset.thumbUrl}
-                        alt={product.name}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center text-xs text-slate-400">
-                        Sin imagen
-                      </div>
-                    )}
-                  </div>
-                </Link>
+                <div className="relative">
+                  <Link href={`/${slug}/producto/${product.slug}`} className="block">
+                    <div className={`${cardAspectClass} bg-slate-100`}>
+                      {product.primaryMediaAsset ? (
+                        <img
+                          src={product.primaryMediaAsset.thumbUrl}
+                          alt={product.name}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                          Sin imagen
+                        </div>
+                      )}
+                    </div>
+                  </Link>
+                  {product.model3dUrl && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCameraPreset("angle");
+                        setExaminedProduct(product);
+                      }}
+                      className="absolute right-2.5 bottom-2.5 inline-flex items-center gap-1 rounded-full border border-amber-400/70 bg-slate-950/85 px-2.5 py-1 text-[11px] font-bold text-amber-300 shadow-md backdrop-blur transition hover:scale-105 hover:bg-teal-900 hover:text-white"
+                    >
+                      <Rotate3d className="h-3.5 w-3.5" />
+                      Examinar 3D
+                    </button>
+                  )}
+                </div>
                 <CardContent className="flex flex-1 flex-col justify-between p-4">
                   <div>
                     {product.category && (
@@ -689,6 +712,99 @@ export function StorefrontCatalog({
               );
             })}
           </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={examinedProduct !== null}
+        onOpenChange={(open) => {
+          if (!open) setExaminedProduct(null);
+        }}
+      >
+        <DialogContent className="max-w-3xl overflow-hidden border-slate-800 bg-slate-950 p-0 text-white sm:rounded-2xl">
+          {examinedProduct && examinedProduct.model3dUrl && (
+            <div className="grid sm:grid-cols-12">
+              <div className="relative flex h-[340px] flex-col justify-between bg-[radial-gradient(ellipse_at_center,_#163038_0%,_#090e17_60%,_#020409_100%)] p-3 sm:col-span-7 sm:h-[430px]">
+                <div className="z-10 flex flex-wrap items-center gap-2 pr-8">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-teal-400/30 bg-black/60 px-2.5 py-1 text-[10px] font-bold tracking-wider text-teal-300 uppercase">
+                    <Rotate3d className="h-3.5 w-3.5 text-amber-300" />
+                    Vista 3D 360°
+                  </span>
+                  <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] text-slate-300">
+                    Arrastra para girar · Zoom con rueda
+                  </span>
+                </div>
+                <div className="relative my-1 min-h-0 flex-1">
+                  <ThreeProductViewer
+                    key={examinedProduct.id}
+                    modelSource={examinedProduct.model3dUrl}
+                    mode="examiner"
+                    cameraPreset={cameraPreset}
+                  />
+                </div>
+                <div className="z-10 flex flex-wrap justify-center gap-1.5">
+                  {(
+                    [
+                      { id: "angle", label: "Ángulo 3D" },
+                      { id: "front", label: "Frontal" },
+                      { id: "back", label: "Trasera" },
+                      { id: "top", label: "Superior" },
+                      { id: "bottom", label: "Inferior" },
+                    ] as Array<{ id: CameraPreset; label: string }>
+                  ).map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setCameraPreset(p.id)}
+                      className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition ${
+                        cameraPreset === p.id
+                          ? "bg-amber-400 text-slate-950"
+                          : "border border-white/15 bg-black/60 text-slate-200 hover:text-white"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex flex-col justify-between space-y-4 border-t border-slate-800 bg-slate-900/95 p-5 sm:col-span-5 sm:border-t-0 sm:border-l">
+                <div className="space-y-3">
+                  <DialogHeader>
+                    <DialogTitle className="text-lg font-black text-white">
+                      {examinedProduct.name}
+                    </DialogTitle>
+                  </DialogHeader>
+                  {examinedProduct.description && (
+                    <p className="text-xs leading-relaxed text-slate-300">
+                      {examinedProduct.description}
+                    </p>
+                  )}
+                </div>
+                {examinedProduct.variants[0] && (
+                  <div className="space-y-3 border-t border-slate-800 pt-3">
+                    <PriceDisplay
+                      amount={examinedProduct.variants[0].price}
+                      currency={currency}
+                      secondaryCurrency={secondaryCurrency}
+                      exchangeRate={exchangeRate}
+                      className="text-white"
+                    />
+                    <Button
+                      type="button"
+                      onClick={() => {
+                        handleQuickAdd(examinedProduct);
+                        setExaminedProduct(null);
+                      }}
+                      className="w-full bg-teal-600 font-bold text-white hover:bg-teal-500"
+                    >
+                      <Plus className="mr-1.5 h-4 w-4" />
+                      Agregar al carrito
+                    </Button>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 
