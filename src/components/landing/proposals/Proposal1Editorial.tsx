@@ -1,7 +1,9 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import Link from "next/link";
+import gsap from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowRight, Check, MessageCircle, ShieldCheck, Store } from "lucide-react";
 import {
   LiveInboxEditDemo,
@@ -11,8 +13,45 @@ import {
 } from "@/components/landing/interactive-widgets";
 
 export function Proposal1Editorial() {
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      return;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+    const ctx = gsap.context(() => {
+      gsap.from("[data-gsap-hero]", {
+        opacity: 0,
+        y: 22,
+        duration: 0.7,
+        stagger: 0.1,
+        ease: "power3.out",
+        clearProps: "transform,opacity",
+      });
+
+      gsap.utils.toArray<HTMLElement>("[data-gsap-reveal]").forEach((el) => {
+        gsap.from(el, {
+          opacity: 0,
+          y: 28,
+          duration: 0.65,
+          ease: "power3.out",
+          clearProps: "transform,opacity",
+          scrollTrigger: {
+            trigger: el,
+            start: "top 86%",
+            once: true,
+          },
+        });
+      });
+    }, rootRef);
+
+    return () => ctx.revert();
+  }, []);
+
   return (
-    <div className="min-h-screen bg-[#FAF8F5] text-[#111111] dark:bg-[#0B0C0E] dark:text-neutral-100">
+    <div ref={rootRef} className="min-h-screen bg-[#FAF8F5] text-[#111111] dark:bg-[#0B0C0E] dark:text-neutral-100">
       {/* Header */}
       <header className="sticky top-0 z-30 border-b border-black/10 bg-[#FAF8F5]/90 backdrop-blur-md dark:border-white/10 dark:bg-[#0B0C0E]/90">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-4">
@@ -47,8 +86,8 @@ export function Proposal1Editorial() {
 
       {/* Hero Split */}
       <section className="mx-auto max-w-6xl px-5 pb-20 pt-14 md:pt-20">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
-          <div className="lg:col-span-7">
+        <div data-gsap-reveal className="grid items-center gap-12 lg:grid-cols-12">
+          <div data-gsap-hero className="lg:col-span-7">
             <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-3.5 py-1.5 text-xs font-semibold text-neutral-800 shadow-xs dark:border-white/15 dark:bg-white/10 dark:text-neutral-200">
               <span className="h-2 w-2 rounded-full bg-teal-600 dark:bg-teal-400" />
               LATAM · Estados Unidos · Europa · 0% comisión por venta
@@ -112,7 +151,7 @@ export function Proposal1Editorial() {
       {/* Interactive Product Stage */}
       <section className="border-y border-black/10 bg-white py-20 dark:border-white/10 dark:bg-[#111317]">
         <div className="mx-auto max-w-6xl px-5">
-          <div className="mb-12 max-w-2xl">
+          <div data-gsap-reveal className="mb-12 max-w-2xl">
             <span className="text-xs font-bold uppercase tracking-widest text-teal-700 dark:text-teal-400">
               Hecho para el comercio real
             </span>
@@ -121,7 +160,7 @@ export function Proposal1Editorial() {
             </h2>
           </div>
 
-          <div className="grid items-start gap-8 lg:grid-cols-12">
+          <div data-gsap-reveal className="grid items-start gap-8 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">
               <LiveMultiCurrencyDemo />
               <LiveInboxEditDemo />
@@ -148,7 +187,7 @@ export function Proposal1Editorial() {
 
       {/* Rubros + Phone Preview */}
       <section className="mx-auto max-w-6xl px-5 py-20">
-        <div className="grid items-center gap-12 lg:grid-cols-12">
+        <div data-gsap-reveal className="grid items-center gap-12 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <h2 className="font-apple-display text-3xl font-extrabold text-[#111111] dark:text-white sm:text-4xl">
               Plantillas por rubro o lienzo en blanco. Sin jaulas.

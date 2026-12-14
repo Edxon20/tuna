@@ -82,8 +82,20 @@ export function StorefrontHeader({
             </DialogHeader>
 
             {items.length === 0 ? (
-              <div className="py-8 text-center text-sm text-slate-500">
-                Tu carrito está vacío. Agrega productos para continuar.
+              <div className="flex flex-col items-center justify-center gap-3 py-8 text-center">
+                <img
+                  src="/brand/tuno-curious.jpg"
+                  alt="Tuno carrito vacío"
+                  className="h-20 w-20 rounded-full border border-slate-200 bg-white object-cover shadow-xs dark:border-slate-700"
+                />
+                <div>
+                  <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                    Tu carrito está vacío
+                  </p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    ¡Explora el catálogo y agrega tus productos favoritos!
+                  </p>
+                </div>
               </div>
             ) : (
               <div className="space-y-4">
@@ -162,17 +174,30 @@ export function StorefrontHeader({
       {categories.length > 0 && (
         <nav className="border-t border-slate-200 bg-white/70 px-4 py-1.5 sm:px-6 dark:border-slate-800 dark:bg-slate-900/80">
           <div className="mx-auto flex max-w-6xl items-center gap-4 overflow-x-auto text-xs font-medium text-slate-600 dark:text-slate-300">
-            <a href="#catalogo" className="shrink-0 font-semibold text-slate-900 hover:underline dark:text-white">
+            <button
+              type="button"
+              onClick={() => {
+                window.dispatchEvent(
+                  new CustomEvent("tuna:select-category", { detail: { slug: "all" } })
+                );
+              }}
+              className="shrink-0 font-semibold text-slate-900 hover:underline dark:text-white"
+            >
               Todo
-            </a>
+            </button>
             {categories.map((cat) => (
-              <a
+              <button
                 key={`nav-${cat.id}`}
-                href={`#catalogo`}
+                type="button"
+                onClick={() => {
+                  window.dispatchEvent(
+                    new CustomEvent("tuna:select-category", { detail: { slug: cat.slug } })
+                  );
+                }}
                 className="shrink-0 hover:text-slate-900 hover:underline dark:hover:text-white"
               >
                 {cat.name}
-              </a>
+              </button>
             ))}
           </div>
         </nav>

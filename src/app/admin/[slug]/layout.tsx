@@ -30,6 +30,7 @@ export default async function TenantAdminLayout({
     <AdminShell
       slug={ctx.tenant.slug}
       storeName={ctx.tenant.name}
+      country={ctx.tenant.country}
       role={ctx.member.role}
       status={ctx.tenant.status}
       impersonatedBy={ctx.impersonatedBy}

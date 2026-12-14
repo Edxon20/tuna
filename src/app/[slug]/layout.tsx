@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { resolveTenantContext } from "@/lib/auth/guards";
 import { prisma } from "@/lib/db/prisma";
 import { CartProvider } from "@/components/storefront/cart-provider";
+import { PageTransition } from "@/components/ui/page-transition";
 import { AppError } from "@/lib/http/errors";
 
 const FONT_MAP: Record<string, string> = {
@@ -62,7 +63,7 @@ export default async function StorefrontLayout({
         }}
         className="tuna-storefront min-h-screen bg-white text-slate-900 dark:bg-slate-950 dark:text-slate-100"
       >
-        {children}
+        <PageTransition>{children}</PageTransition>
       </div>
     </CartProvider>
   );
