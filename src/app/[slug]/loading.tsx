@@ -1,5 +1,6 @@
 import React from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TunoAnimated } from "@/components/ui/tuno-animated";
 
 export default function StorefrontLoading() {
   return (
@@ -26,6 +27,12 @@ export default function StorefrontLoading() {
       </div>
 
       <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
+        <div className="mb-6 flex items-center gap-3 rounded-2xl border border-teal-600/20 bg-teal-50/50 px-4 py-3 dark:border-teal-800/50 dark:bg-teal-950/20">
+          <TunoAnimated mode="loading" size="sm" />
+          <span className="text-sm font-semibold text-teal-800 dark:text-teal-200">
+            Tuno está cargando la tienda...
+          </span>
+        </div>
         <Skeleton className="mb-4 h-6 w-44" />
         <div className="mb-10 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {Array.from({ length: 4 }).map((_, i) => (

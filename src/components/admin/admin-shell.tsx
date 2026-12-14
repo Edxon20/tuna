@@ -1,6 +1,6 @@
 "use client";
 
-import React from "react";
+import React, { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
@@ -20,12 +20,15 @@ import {
   Upload,
   Users,
 } from "lucide-react";
+import { TunoHelpDialog } from "@/components/admin/tuno-help-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { PageTransition } from "@/components/ui/page-transition";
 
 export function AdminShell({
   slug,
   storeName,
+  country,
   role,
   status,
   impersonatedBy,
@@ -33,6 +36,7 @@ export function AdminShell({
 }: {
   slug: string;
   storeName: string;
+  country: string;
   role: string;
   status: string;
   impersonatedBy: string | null;
@@ -40,6 +44,7 @@ export function AdminShell({
 }) {
   const pathname = usePathname();
   const router = useRouter();
+  const [helpOpen, setHelpOpen] = useState(false);
 
   const navItems = [
     { href: `/admin/${slug}`, label: "Resumen", icon: LayoutDashboard, exact: true },
@@ -138,6 +143,18 @@ export function AdminShell({
                 </Link>
               );
             })}
+            <button
+              type="button"
+              onClick={() => setHelpOpen(true)}
+              className="flex shrink-0 items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-50 dark:text-teal-300 dark:hover:bg-teal-950/40"
+            >
+              <img
+                src="/brand/tuno-wave.jpg"
+                alt="Ayuda con Tuno"
+                className="h-5 w-5 rounded-full border border-teal-600/30 bg-white object-cover"
+              />
+              <span>Ayuda con Tuno</span>
+            </button>
           </nav>
 
           <div className="hidden border-t p-3 md:block">
@@ -153,8 +170,17 @@ export function AdminShell({
           </div>
         </aside>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">{children}</main>
+        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+          <PageTransition>{children}</PageTransition>
+        </main>
       </div>
+
+      <TunoHelpDialog
+        open={helpOpen}
+        onOpenChange={setHelpOpen}
+        slug={slug}
+        country={country}
+      />
     </div>
   );
 }
